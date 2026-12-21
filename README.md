@@ -1,2 +1,45 @@
 # MotionSprout
-Offline text-to-motion experiments for older laptops. A browser-based animation baseline and a research plan for CPU inference.
+
+**Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
+
+![A tiny explorer walks across a mountain ridge, jumps, ducks and waves](preview.gif)
+
+[Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
+
+## Make a six-second clip
+
+1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
+2. Enter `walk, jump, duck, wave` and press **Play**.
+3. Select **Save WebM**. Keep the tab visible while it replays and downloads the silent video. If the button is missing, the browser lacks the required recording support.
+
+Choose one to eight actions separated by commas or **then**. Each lasts 1.5 seconds. Try `idle then run then jump` to see how the character runs into a leap.
+
+| Actions | Motion |
+| --- | --- |
+| walk, run | Travel across the scene at two speeds |
+| jump, duck | Lift or lower the body |
+| idle, wave | Breathe or raise a hand |
+
+## What runs today
+
+The prototype uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. A pretrained CPU model is the next research experiment.
+
+**Verification.** In offline headless Chromium on Linux, the four-action example produced 144 decodable frames at 800 × 400 in one run. The GIF above is a reduced preview. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
+
+## Reproduce the smoke test
+
+Only contributors running tests need Python and Playwright. Run these commands from the extracted folder with internet available for initial setup.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python test.py
+```
+
+The test opens the local page with browser networking disabled, checks input handling and rendering, and verifies a WebM download. Set CHROME_BIN to override the Chromium executable.
+
+## Contribute
+
+Open an issue with your CPU, RAM, OS, browser version, command sequence and observed result. Remove personal paths and private footage. Improvements to foot placement, accessibility and reproducible measurements are welcome.
+
+[MIT license](LICENSE) · No third-party models or datasets are bundled.

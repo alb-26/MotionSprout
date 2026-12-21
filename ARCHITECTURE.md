@@ -1,0 +1,38 @@
+# System architecture
+
+[Overview](README.md) · [Experiment design](RESEARCH.md) · [Milestones](ROADMAP.md)
+
+## Current implementation
+
+```mermaid
+flowchart TD
+    A[Local HTML form] --> B{Valid commands?}
+    B -->|No| C[Show input hint]
+    B -->|Yes| D[Timed action sequence]
+    D --> E[Joint positions and limb angles]
+    E --> F[Canvas 2D]
+    F --> G[Live preview]
+    F -->|Save| H[MediaRecorder]
+    H --> I[Local WebM download]
+```
+
+In [index.html](index.html), parse validates the action list, start schedules frames against the browser clock, and draw maps elapsed time to a pose. Two equal leg segments connect hip and foot through a calculated knee position. The clip uses one canvas and stores encoded chunks in memory until download. Recording is capped at 12 seconds by the command limit. Background tabs may drop frames.
+
+## Proposed model boundary
+
+```mermaid
+flowchart TD
+    A[Action list] --> B[Procedural solver]
+    C[Free text] --> D[Optional local CPU model]
+    D --> E[Map joints and sample times]
+    E --> F[Pose validator]
+    B --> F
+    F -->|Valid| G[Shared renderer]
+    F -->|Invalid| H[Report frame and joint]
+    G --> I[Video export]
+    G --> J[Quality measurements]
+```
+
+The proposed interchange format stores a schema version, fps, ordered joint names, parent indices and frames of XYZ coordinates in metres with Y up. A root has parent -1. Reject cycles, nonfinite coordinates and changing joint counts. For the first comparison, project XY through one fixed camera and use the same character scale for both methods.
+
+Run inference in a separate local process and import a pose file after it exits. This keeps model memory separate from rendering and avoids a listening server. Never send prompts to an online fallback. Keep the current HTML usable if the optional model cannot load.

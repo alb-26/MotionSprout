@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>MotionSprout • Studio</title>
+<style>
+body{background:#10171c;color:#f3f6f6;font:16px system-ui;margin:5vh auto;width:min(92%,870px)}
+header,footer,form{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:26px;letter-spacing:-1px}span,output{color:#9eeaca}canvas{width:100%;border-radius:18px;margin:12px 0}
+input,button{font:inherit;border:1px solid #43605b;padding:12px;border-radius:10px;background:#1c2b31;color:white}
+input{flex:1;min-width:160px}button{cursor:pointer}button:first-of-type{background:#a4f2c9;color:#102322;font-weight:bold}
+button:disabled{opacity:.5}p,small{color:#acc3cb}input:focus{outline:2px solid #a4f2c9}
+</style>
+<header><h1>Motion<span>Sprout</span></h1><small>01 / OFFLINE MOTION STUDY</small></header>
+<canvas width="800" height="400" aria-label="A jointed explorer animating on a mountain ridge"></canvas>
+<form><input aria-label="Comma separated actions" value="walk, jump, duck, wave" maxlength="128"><button>Play</button><button type="button" id="save">Save WebM</button></form>
+<p>Combine up to eight moves with commas or “then”. Try walk, run, jump, duck, wave or idle.</p>
+<footer><output role="status">Ready</output><small>Procedural animation · 1.5 seconds per move</small></footer>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d')
+const statusLine=$('output'), save=$('#save'), pi=Math.PI
+function parse(text){
+  const moves=text.toLowerCase().split(/,|\bthen\b/).map(s=>s.trim())
+  if(moves.length>8 || moves.some(m=>!/^(walk|run|jump|duck|wave|idle)$/.test(m)))
+    throw Error('Use 1–8 listed moves, separated by commas or then.')
+  return moves
+}
+function line(points,color,width){
+  c.beginPath()
+  for(const p of points)c.lineTo(...p)
+  c.lineCap=c.lineJoin='round'
+  c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function oval(x,y,w,h,color){
+  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,2*pi);c.fill()
+}
+function bone([x,y],angle,length){
+  return [x+length*Math.sin(angle),y+length*Math.cos(angle)]
+}
+function draw(moves,t){
+  const i=Math.min(Math.floor(t),moves.length-1), m=moves[i], u=t-i
+  const stride=a=>a==='walk'?64:a==='run'?100:0
+  const scale=Math.min(1,580/Math.max(1,moves.reduce((n,a)=>n+stride(a),0)))
+  const x=400+scale*moves.reduce((n,a,j)=>n+stride(a)*(Math.min(1,Math.max(0,t-j))-.5),0)
+  const sky=c.createLinearGradient(0,0,0,320)
+  sky.addColorStop(0,'#24465e');sky.addColorStop(1,'#ffb18c')
+  c.fillStyle=sky;c.fillRect(0,0,800,400)
+  oval(613,127,52,52,'#ffe1a5')
+  for(let k=0;k<3;k++){
+    c.fillStyle=['#73657a','#414e67','#233948'][k];c.beginPath();c.moveTo(0,320)
+    for(let j=0;j<=20;j++)c.lineTo(j*40,202+k*44-35*Math.sin(j*.76+k)-13*Math.cos(j*3+k))
+    c.lineTo(800,320);c.fill()
+  }
+  c.fillStyle='#152530';c.fillRect(0,320,800,80)
+  const a=Math.sin(pi*u)**2, jump=m==='jump'?a:0, bend=m==='duck'?a:0
+  const swing=Math.sin((m==='run'?6:4)*pi*u)*stride(m)/135
+  const hip=[x,244+2*(m==="idle"?a:0)-94*jump+36*bend+6*swing*swing]
+  const shoulder=[x+14*bend,hip[1]-52+5*bend]
+  oval(x,322,48-21*jump,6,'#0c1924')
+  for(const side of [-1,1]){
+    const color=side===1?'#aff7d5':'#4aa99f'
+    const foot=[x+side*swing*45,320-90*jump-25*Math.max(0,side*swing)]
+    const dx=foot[0]-x,dy=foot[1]-hip[1],d=Math.hypot(dx,dy)
+    const h=Math.sqrt(Math.max(0,39**2-d*d/4))
+    const knee=[x+dx/2+h*dy/d,hip[1]+dy/2-h*dx/d]
+    line([hip,knee,foot],color,14);line([foot,[foot[0]+11,foot[1]]],'#ffb76e',10)
+    const wave=m==='wave'&&side===1?a:0
+    const elbow=bone(shoulder,-side*swing+1.95*wave+1.4*jump,30)
+    const hand=bone(elbow,.35-side*swing+wave*(2.5+.45*Math.sin(6*pi*u))+jump*2,27)
+    line([shoulder,elbow,hand],color,11);oval(...hand,8,8,'#fff4de')
+    if(side===-1)line([hip,shoulder],'#f18453',32)
+  }
+  const [sx,sy]=shoulder
+  oval(sx,sy-30,24,23,'#fff4de');oval(sx+8,sy-30,18,12,'#152530')
+  oval(sx+16,sy-31,3,4,'#9bfddd')
+  c.fillStyle='white';c.font='bold 17px monospace';c.fillText('0'+(i+1)+' / '+m.toUpperCase(),26,38)
+  moves.forEach((v,j)=>{
+    const w=748/moves.length
+    line([[26+w*j,363],[20+w*(j+1),363]],'#39515f',5)
+    if(t>j)line([[26+w*j,363],[26+w*j+(w-6)*Math.min(t-j,1),363]],'#aff7d5',5)
+  })
+}
+let frame, busy=false
+function start(record){
+  if(busy)return
+  let moves,rec,stream
+  try{
+    moves=parse($('input').value)
+    if(record){
+      stream=canvas.captureStream(24)
+      rec=new MediaRecorder(stream,{mimeType:'video/webm'})
+      const chunks=[]
+      rec.ondataavailable=e=>chunks.push(e.data)
+      rec.onstop=()=>{
+        stream.getTracks().forEach(track=>track.stop())
+        const link=document.createElement('a')
+        link.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}))
+        link.download='MotionSprout.webm';link.click()
+        setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+      }
+      rec.start()
+    }
+  }catch(e){stream?.getTracks().forEach(track=>track.stop());statusLine.value=e.message;return}
+  cancelAnimationFrame(frame)
+  busy=record
+  for(const el of $('form').elements)el.disabled=busy
+  statusLine.value=record?'Recording — keep this tab visible':'Playing'
+  const begin=performance.now()
+  function tick(){
+    const t=Math.min(moves.length,(performance.now()-begin)/1500)
+    draw(moves,t)
+    if(t<moves.length){frame=requestAnimationFrame(tick);return}
+    rec?.stop();busy=false
+    for(const el of $('form').elements)el.disabled=false
+    statusLine.value='Complete · '+moves.length*1.5+' s'
+  }
+  tick()
+}
+$('form').onsubmit=e=>{e.preventDefault();start(false)}
+save.onclick=()=>start(true)
+if(!window.MediaRecorder || !MediaRecorder.isTypeSupported('video/webm') || !canvas.captureStream)save.hidden=true
+draw(parse($('input').value),0)
+</script></html>
