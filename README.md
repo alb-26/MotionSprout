@@ -2,6 +2,10 @@
 
 **Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
 
+![MotionSprout studio with move buttons and a scrub timeline](studio.png)
+
+### Example export
+
 ![A tiny explorer walks across a mountain ridge, jumps, ducks and waves](preview.gif)
 
 [Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
@@ -9,8 +13,10 @@
 ## Make a six-second clip
 
 1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
-2. Enter `walk, jump, duck, wave` and press **Play**.
+2. Enter `walk, jump, duck, wave` and press **Play sequence**.
 3. Select **Save WebM**. Keep the tab visible while it replays and downloads the silent video. If the button is missing, the browser lacks the required recording support.
+
+Use **Clear** to start fresh, then tap moves to build a clip. Drag the timeline to inspect a pose or click any segment to jump to its start. Play resumes from the cursor. Export always records the full sequence without the controls.
 
 Choose one to eight actions separated by commas or **then**. Each lasts 1.5 seconds. Try `idle then run then jump` to see how the character runs into a leap.
 

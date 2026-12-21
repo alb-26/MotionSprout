@@ -16,7 +16,7 @@ flowchart TD
     H --> I[Local WebM download]
 ```
 
-In [index.html](index.html), parse validates the action list, start schedules frames against the browser clock, and draw maps elapsed time to a pose. Two equal leg segments connect hip and foot through a calculated knee position. The clip uses one canvas and stores encoded chunks in memory until download. Recording is capped at 12 seconds by the command limit. Background tabs may drop frames.
+In [index.html](index.html), parse validates the action list, start schedules frames against the browser clock, and draw maps elapsed time to a pose. Two equal leg segments connect hip and foot through a calculated knee position. The clip uses one output canvas and a cached landscape canvas and stores encoded chunks in memory until download. Recording is capped at 12 seconds by the command limit. Background tabs may drop frames.
 
 ## Proposed model boundary
 

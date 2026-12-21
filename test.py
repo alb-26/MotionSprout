@@ -13,7 +13,7 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
     assert page.evaluate("parse('Jump then RUN')") == ["jump", "run"]
     for invalid in ("", "fly", "run," * 8 + "run"):
         page.fill("input", invalid)
-        page.click("button:first-of-type")
+        page.click("#play")
         assert "Use" in page.inner_text("output")
     for move in "walk run duck idle jump wave".split():
         assert page.evaluate("""m => {
@@ -22,6 +22,15 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
             draw([m],.38)
             return before!==canvas.toDataURL()
         }""", move)
+    page.click("#clear")
+    page.click("#choices button")
+    page.click("#play")
+    page.click("#play")
+    assert page.inner_text("output") == "Paused"
+    page.locator("#seek").press("End")
+    assert page.input_value("#seek") == "1"
+    page.set_viewport_size({"width": 360, "height": 800})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.fill("input", "wave")
     with page.expect_download(timeout=10000) as event:
         page.click("#save")
