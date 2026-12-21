@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+models/
+studio-local.html
+*.webm
+*.mp4

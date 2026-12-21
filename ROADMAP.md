@@ -17,3 +17,7 @@ Stage 3 may rule out a candidate. Keep stages 4 and 5 available to users of the 
 ## Longer-term goal · Original anime shorts
 
 Build an offline editor for creators working with their own characters. First separate character artwork from the motion rig. Then add held poses, mouth shapes, camera tracks and shot ordering. Test the workflow by exporting a three-shot scene with a consistent character, adjustable timing and no network access. Full episode production remains an open research goal.
+
+## CPU baseline update
+
+[Two pretrained models](MODELS.md) now cover action selection and video tracking. Stage 3 still requires evaluation of generative motion on target hardware.

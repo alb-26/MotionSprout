@@ -28,7 +28,7 @@ If memory fails, try serial loading or a smaller licensed model. If timing fails
 
 ## Results to publish
 
-Record one row per trial with hardware, revision, backend, action, seed, cold or warm start, load seconds, inference seconds, export seconds, peak MiB, minimum free MiB, decoded frames, drift, recognition and failure reason. Only the [procedural smoke test](README.md) has run so far.
+Record one row per trial with hardware, revision, backend, action, seed, cold or warm start, load seconds, inference seconds, export seconds, peak MiB, minimum free MiB, decoded frames, drift, recognition and failure reason. The [model smoke tests](MODELS.md) cover classification and pose tracking. Generative-model trials are pending.
 
 ## Anime production study
 

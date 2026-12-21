@@ -36,3 +36,7 @@ flowchart TD
 The proposed interchange format stores a schema version, fps, ordered joint names, parent indices and frames of XYZ coordinates in metres with Y up. A root has parent -1. Reject cycles, nonfinite coordinates and changing joint counts. For the first comparison, project XY through one fixed camera and use the same character scale for both methods.
 
 Run inference in a separate local process and import a pose file after it exits. This keeps model memory separate from rendering and avoids a listening server. Never send prompts to an online fallback. Keep the current HTML usable if the optional model cannot load.
+
+## Implemented model paths
+
+[Local models](MODELS.md) run in motion.py. MiniLM selects an action sequence. Pose Lite produces 2D joint samples at up to 12 Hz. Both write studio-local.html using the shared editor template. The proposed 3D pose exchange remains future work.

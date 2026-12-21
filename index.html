@@ -158,13 +158,42 @@ function draw(moves,t){
   const flutter=5*Math.sin(t*2*pi)
   line([[sx-10,sy-7],[sx-29,sy-11+flutter],[sx-49,sy-7-flutter]],'#ff7940',7)
 }
+const modelData=/*MODEL_DATA*/null
+let captureMode=!!modelData?.poses
+const moveMs=()=>captureMode?modelData.poses.length*1000/modelData.fps:1500
+
+function drawCapture(t){
+  const poses=modelData.poses
+  const pos=Math.min(t*poses.length,poses.length-1)
+  const n=Math.floor(pos), f=pos-n
+  const pts=poses[n].map((p,j)=>p.map((v,k)=>v+(poses[Math.min(n+1,poses.length-1)][j][k]-v)*f))
+  const mid=(a,b)=>pts[a].map((v,k)=>(v+pts[b][k])/2)
+  const [x,y]=mid(0,1), hip=mid(6,7)
+  c.drawImage(backdrop,0,0)
+  oval(hip[0],325,49,6,'#0c1924')
+  for(const j of [0,1]){
+    line([pts[j+6],pts[j+8],pts[j+10]],j?'#6888a2':'#d9e8e4',14)
+    oval(...pts[j+10],10,6,'#ffb76e')
+  }
+  line([hip,[x,y]],'#f6ebd6',34)
+  line([pts[0],pts[1]],'#f6ebd6',20)
+  line([pts[6],pts[7]],'#f6ebd6',18)
+  oval(x,y-28,24,23,'#fff4de')
+  oval(x,y-28,19,12,'#152530')
+  for(const j of [0,1]){
+    oval(x-7+14*j,y-28,3,5,'#a4ffee')
+    line([pts[j],pts[j+2],pts[j+4]],j?'#6888a2':'#d9e8e4',12)
+    oval(...pts[j+4],8,8,'#fff4de')
+  }
+  line([[x-13,y-6],[x+13,y-6]],'#ff7940',9)
+}
 let frame, busy=false
 function start(record){
   if(busy)return
   if(playing&&!record){stop();statusLine.value='Paused';return}
   let moves,rec,stream
   try{
-    moves=parse($('input').value)
+    moves=captureMode?sequence:parse(cmd.value)
     if(record){
       stream=canvas.captureStream(24)
       rec=new MediaRecorder(stream,{mimeType:'video/webm'})
@@ -186,14 +215,14 @@ function start(record){
   for(const el of $('form').elements)el.disabled=busy
   statusLine.value=record?'Recording — keep this tab visible':'Playing'
   const offset=record||+seek.value>=moves.length?0:+seek.value
-  const begin=performance.now()-offset*1500
+  const begin=performance.now()-offset*moveMs()
   function tick(){
-    const t=Math.min(moves.length,(performance.now()-begin)/1500)
+    const t=Math.min(moves.length,(performance.now()-begin)/moveMs())
     show(t)
     if(t<moves.length){frame=requestAnimationFrame(tick);return}
     rec?.stop();busy=false;stop()
     for(const el of $('form').elements)el.disabled=false
-    statusLine.value='Complete · '+moves.length*1.5+' s'
+    statusLine.value='Complete · '+(moves.length*moveMs()/1000).toFixed(2)+' s'
   }
   tick()
 }
@@ -203,9 +232,10 @@ if(!window.MediaRecorder || !MediaRecorder.isTypeSupported('video/webm') || !can
 const seek=$('#seek'), track=$('#track'), cmd=$('#cmd')
 let sequence=[], playing=false
 function show(t){
-  draw(sequence,t)
+  if(captureMode)drawCapture(t)
+  else draw(sequence,t)
   seek.value=t
-  $('time').textContent=(t*1.5).toFixed(2)+' / '+(sequence.length*1.5).toFixed(2)+' s'
+  $('time').textContent=(t*moveMs()/1000).toFixed(2)+' / '+(sequence.length*moveMs()/1000).toFixed(2)+' s'
   Array.from(track.children).forEach((b,i)=>b.classList.toggle('active',i===Math.min(sequence.length-1,Math.floor(t))))
 }
 function stop(){
@@ -216,7 +246,7 @@ function update(){
   track.replaceChildren()
   seek.value=0
   try{
-    sequence=parse(cmd.value)
+    sequence=captureMode?['Capture']:parse(cmd.value)
     seek.max=sequence.length;seek.disabled=false
     sequence.forEach((move,i)=>{
       const b=document.createElement('button')
@@ -230,8 +260,30 @@ function update(){
     statusLine.value=cmd.value?e.message:'Choose a move to begin'
   }
 }
+if(modelData?.moves){
+  cmd.value=modelData.moves.join(', ')
+  $('small').textContent='MiniLM · matched actions'
+}
+if(captureMode){
+  $('small').textContent='Pose Lite · local capture'
+  cmd.value='Captured motion';cmd.readOnly=true
+  $('#choices').hidden=true
+  $('#choices').style.display='none'
+  $('aside p').textContent='Your video was converted into joint positions locally. Clear to return to manual actions.'
+  $('footer span').textContent='Up to 12 pose samples/s · interpolated playback'
+  
+}
 cmd.oninput=update
-$('#clear').onclick=()=>{cmd.value='';update();cmd.focus()}
+$('#clear').onclick=()=>{
+  if(captureMode){
+    captureMode=false;cmd.readOnly=false
+    $('#choices').hidden=false;$('#choices').style.display=''
+    $('aside p').textContent='Type up to eight moves or tap a move to add it.'
+    $('footer span').textContent='1.5 seconds per move'
+  }
+  $('small').textContent='Offline studio'
+  cmd.value='';update();cmd.focus()
+}
 for(const move of ['Walk','Run','Jump','Duck','Wave','Idle']){
   const b=document.createElement('button')
   b.type='button';b.textContent='+  '+move

@@ -10,6 +10,10 @@
 
 [Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 
+## Two optional pretrained CPU models
+
+[Windows setup and model guide](MODELS.md) · Run **setup.cmd** once, then open **studio.cmd** for English prompts or drop a video onto it to animate the explorer. MiniLM matches existing actions. MediaPipe follows a performer. Both operate locally after setup.
+
 ## Make a six-second clip
 
 1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
@@ -28,7 +32,7 @@ Choose one to eight actions separated by commas or **then**. Each lasts 1.5 seco
 
 ## What runs today
 
-The prototype uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. A pretrained CPU model is the next research experiment.
+The standalone HTML editor uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
 
 **Verification.** In offline headless Chromium on Linux, the four-action example produced 144 decodable frames at 800 × 400 in one run. The GIF above is a reduced preview. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
 
