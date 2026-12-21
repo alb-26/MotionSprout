@@ -6,7 +6,7 @@
 
 ### Example export
 
-![A courier runs, kicks, punches and waves](preview.gif)
+![A 3D ronin runs, kicks, punches and waves](preview.gif)
 
 [Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 
@@ -16,13 +16,15 @@
 
 ## Make a six-second clip
 
+Ronin 3D opens by default. Drag **Camera** to rotate the view from either side through the front. The fighter uses shaded 3D geometry against a static illustrated skyline. The camera tracks the character in place. Use Courier or Explorer for lighter 2D playback.
+
 1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
 2. Enter `run, kick, punch, wave` and press **Play sequence**.
 3. Select **Save WebM**. Keep the tab visible while it replays and downloads the silent video. If the button is missing, the browser lacks the required recording support.
 
 Use **Clear** to start fresh, then tap moves to build a clip. Drag the timeline to inspect a pose or click any segment to jump to its start. Play resumes from the cursor. Export always records the full sequence without the controls.
 
-Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
+Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Ronin 3D, Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
 
 | Actions | Motion |
 | --- | --- |
@@ -35,7 +37,7 @@ Choose one to eight actions separated by commas or **then**. At 1× each lasts 1
 
 The standalone HTML editor uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
 
-**Verification.** In offline headless Chromium on Linux, the four-action example produced 144 decodable frames at 800 × 400 in one run. The GIF above is a reduced preview. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
+**Verification.** In offline headless Chromium on Linux, the four-action example produced 143 decodable frames at 800 × 400 in one run. The GIF above is a reduced preview. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
 
 ## Reproduce the smoke test
 
@@ -57,4 +59,4 @@ Open an issue with your CPU, RAM, OS, browser version, command sequence and obse
 
 ## Where this is going
 
-MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers two selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.
+MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers three selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.

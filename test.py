@@ -17,8 +17,13 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
     page.select_option("#skin", "Explorer")
     page.select_option("#speed", "1")
     page.select_option("#skin", "Courier")
+    page.select_option("#skin", "Ronin 3D")
+    initial = page.evaluate("canvas.toDataURL()")
+    page.locator("#orbit").press("Home")
+    assert page.evaluate("canvas.toDataURL()") != initial
+    page.locator("#orbit").press("End")
     for invalid in ("", "fly", "run," * 8 + "run"):
-        page.fill("input", invalid)
+        page.fill("#cmd", invalid)
         page.click("#play")
         assert "Use" in page.inner_text("output")
     for move in "walk run duck idle jump wave kick punch".split():
@@ -37,7 +42,7 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
     assert page.input_value("#seek") == "1"
     page.set_viewport_size({"width": 360, "height": 800})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.fill("input", "wave")
+    page.fill("#cmd", "wave")
     with page.expect_download(timeout=10000) as event:
         page.click("#save")
     video = Path(tmp) / "test.webm"

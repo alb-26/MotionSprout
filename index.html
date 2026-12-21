@@ -45,11 +45,11 @@ section{align-items:center}
 </style>
 <header><strong><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#b4ed96"/><path d="M16 26V16Q5 16 5 7Q16 7 16 16Q16 5 27 5Q27 16 16 16" stroke="#152024" fill="#152024" stroke-width="2"/></svg>MotionSprout</strong><small>Offline studio</small></header>
 <main><form>
-<div class="row title"><h1>Alpine studio</h1><button id="save" type="button">↓ &nbsp; Save WebM</button></div>
+<div class="row title"><h1>Motion studio</h1><button id="save" type="button">↓ &nbsp; Save WebM</button></div>
 <div class="tools"><label for="skin">Character</label>
-<select id="skin"><option>Courier</option><option>Explorer</option></select>
-<label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>
-<section><canvas width="800" height="400" aria-label="Explorer on an alpine ridge at sunset"></canvas>
+<select id="skin"><option>Ronin 3D</option><option>Courier</option><option>Explorer</option></select>
+<label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
+<section><canvas width="800" height="400" aria-label="Animated character preview"></canvas>
 <aside>
 <div class="row"><label for="cmd">Sequence</label><button type="button" id="clear">Clear</button></div>
 <input id="cmd" value="run, kick, punch, wave" maxlength="128" autocomplete="off">
@@ -180,16 +180,180 @@ function courier(shoulder,hip,legs,arms,t){
   oval(-11,-5,3,3,gold)
   c.restore()
 }
+// Small CPU triangle renderer. World Y is up, Z is the direction of travel.
+const pixels=c.createImageData(800,400), rgba=new Uint32Array(pixels.data.buffer)
+const depth=new Float32Array(rgba.length)
+const add=(a,b)=>a.map((v,i)=>v+b[i])
+const diff=(a,b)=>a.map((v,i)=>v-b[i])
+const mul=(a,k)=>a.map(v=>v*k)
+const unit=a=>mul(a,1/(Math.hypot(...a)||1))
+const cross=([x,y,z],[a,b,d])=>[y*d-z*b,z*a-x*d,x*b-y*a]
+function triangle(a,b,d,color){
+  const [x,y,z]=a, dx=b[0]-x,dy=b[1]-y,ex=d[0]-x,ey=d[1]-y
+  const det=dx*ey-ex*dy
+  if(Math.abs(det)<.001)return
+  const left=Math.max(0,Math.ceil(Math.min(x,b[0],d[0])))
+  const right=Math.min(799,Math.max(x,b[0],d[0]))
+  const bottom=Math.min(399,Math.max(y,b[1],d[1]))
+  for(let j=Math.max(0,Math.ceil(Math.min(y,b[1],d[1])));j<=bottom;j++){
+    for(let i=left;i<=right;i++){
+      const u=((i-x)*ey-(j-y)*ex)/det,v=((j-y)*dx-(i-x)*dy)/det
+      if(u<-.00001||v<-.00001||u+v>1.00001)continue
+      const k=j*800+i,q=z+u*(b[2]-z)+v*(d[2]-z)
+      if(q>depth[k]){depth[k]=q;rgba[k]=color}
+    }
+  }
+}
+const dusk=document.createElement('canvas')
+dusk.width=800;dusk.height=400
+function paintSky(g){
+  const wash=g.createLinearGradient(0,0,0,300)
+  ;['#100f2e','#532855','#c84250','#ff9059'].forEach((v,i)=>wash.addColorStop(i/3,v))
+  g.fillStyle=wash;g.fillRect(0,0,800,400)
+  g.shadowBlur=45;g.shadowColor='#ff6436';g.fillStyle='#ffdc96'
+  g.beginPath();g.arc(554,137,104,0,2*pi);g.fill();g.shadowBlur=0
+  for(let j=0;j<37;j++){
+    g.fillStyle='#ffb38c32';g.fillRect((j*239)%830-90,30+(j*73)%176,40+j*4,1+j%3)
+  }
+  for(let n=0;n<3;n++){
+    g.fillStyle=['#81314e','#4b2341','#271932'][n]
+    g.beginPath();g.moveTo(0,320)
+    for(let j=0;j<=40;j++)g.lineTo(j*20,176+n*44+Math.sin(j*.52+n)*28+Math.cos(j*2)*9)
+    g.lineTo(800,320);g.fill()
+  }
+  for(const [x,y,s] of [[126,64,1],[718,141,.62]]){
+    g.save();g.translate(x,y);g.scale(s,s)
+    for(let j=0;j<5;j++){
+      const w=33+12*j
+      g.fillStyle='#19142b';g.fillRect(-w*.57,0,w*1.14,83)
+      g.beginPath();g.moveTo(-w,-8);g.quadraticCurveTo(-w*.45,2,0,-29)
+      g.quadraticCurveTo(w*.45,2,w,-8);g.lineTo(w-14,5);g.lineTo(14-w,5);g.fill()
+      g.fillStyle='#fa7546'
+      for(let k=-1;k<=1;k++)g.fillRect(k*11-2,9,4,8)
+      g.translate(0,35)
+    }
+    g.restore()
+  }
+}
+paintSky(dusk.getContext('2d'))
+const terrain=dusk.getContext('2d')
+terrain.fillStyle='#1a1529';terrain.fillRect(0,274,800,126)
+terrain.strokeStyle='#572944'
+for(let i=-11;i<12;i++){
+  terrain.beginPath();terrain.moveTo(400+22*i,274);terrain.lineTo(400+48*i,400);terrain.stroke()
+}
+for(const y of [280,292,311,342,387]){
+  terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(800,y);terrain.stroke()
+}
+const skyPixels=new Uint32Array(terrain.getImageData(0,0,800,400).data.buffer)
+function ronin(shoulder,hip,legs,arms,t,captured=false){
+  depth.fill(0);rgba.set(skyPixels)
+  const yaw=Number($('#orbit').value)*pi/180, co=Math.cos(yaw),si=Math.sin(yaw)
+  const lift=captured?0:320-Math.max(...legs.map(l=>l[2][1]))
+  const zoom=captured?1.06:1.64-.0033*Math.max(0,lift)
+  const project=([x,y,z])=>{
+    const f=520/(520+x*si-z*co)
+    return [400+zoom*f*(x*co+z*si),202+zoom*f*((captured?143:92)+lift*.91-y),f]
+  }
+  const navy=0x262644, iron=0x50547b, black=0x161528, gold=0xf3ac47, red=0xd52236
+  function face(points,color,lit=true){
+    const [a,b,d]=points
+    const normal=unit(cross(diff(b,a),diff(d,a)))
+    const lum=lit?.52+.65*Math.abs(normal[0]*.65+normal[1]*.65+normal[2]*.36):1
+    const shade=k=>Math.min(255,Math.round(((color>>k)&255)*lum))
+    const packed=0xff000000|(shade(0)<<16)|(shade(8)<<8)|shade(16)
+    const p=points.map(project)
+    for(let i=2;i<p.length;i++)triangle(p[0],p[i-1],p[i],packed)
+  }
+  function tube(a,b,r,s,color,n=8){
+    const axis=unit(diff(b,a))
+    const right=unit(cross(axis,Math.abs(axis[2])>.92?[0,1,0]:[0,0,1]))
+    const front=cross(right,axis),lo=[],hi=[]
+    for(let j=0;j<n;j++){
+      const v=(2*j+1)*pi/n,off=add(mul(right,Math.cos(v)),mul(front,Math.sin(v)))
+      lo.push(add(a,mul(off,r)));hi.push(add(b,mul(off,s)))
+    }
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n
+      face([lo[j],lo[k],hi[k],hi[j]],color)
+    }
+    face(lo,color);face(hi,color)
+  }
+  const floor=Math.round(Math.max(280,Math.min(355,project([0,0,0])[1])))
+  for(let j=-9;j<=9;j++){
+    const w=Math.round((93-Math.max(0,lift)*.39)*Math.sqrt(1-j*j/81))
+    const center=(floor+j)*800+400
+    rgba.fill(0xff1e0e10,center-w,center+w)
+  }
+  const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],side]:[side,320-p[1],p[0]-hip[0]]
+  const H=point(hip), S=point(shoulder)
+  for(let j=0;j<2;j++){
+    const sign=j?1:-1
+    const [a,b,d]=legs[j].map((v,k)=>point(v,sign*[9,14,19][k]))
+    if(!captured){d[2]+=sign*9;b[2]+=5}
+    tube(a,b,13,9,navy);tube(b,d,9,6,black)
+    tube(b,add(mul(b,.35),mul(d,.65)),10,7,iron)
+    tube(b,add(b,[0,3,0]),10,10,gold)
+    tube(add(d,[0,1,-4]),add(d,[0,1,13]),7,5,black)
+    tube(add(d,[0,7,0]),add(d,[0,10,0]),7,7,red)
+  }
+  tube(H,S,15,21,black)
+  const torso=k=>add(H,mul(diff(S,H),k))
+  for(let j=0;j<5;j++){
+    const q=.14*j+.2
+    tube(torso(q),torso(q+.17),17+j,19+j,j%2?navy:iron)
+    tube(torso(q),torso(q+.025),18+j,18+j,gold)
+  }
+  tube(add(H,[0,-13,0]),torso(.15),23,16,navy)
+  tube(H,torso(.13),19,18,red)
+  // The scarf trails behind the neck in two independently rippling strips.
+  for(const side of [-1,1]){
+    const tail=(i,w)=>add(S,[side*(7+2*i)+6*Math.sin(t*5+i*.3),4+w-1.7*i+5*Math.sin(7*t-i*.5),-i*9])
+    for(let i=0;i<10;i++)face([tail(i,0),tail(i,9),tail(i+1,9),tail(i+1,0)],side===1?red:0xff4832)
+  }
+  for(let j=0;j<2;j++){
+    const sign=j?1:-1
+    const [a,b,d]=arms[j].map((v,k)=>point(v,sign*[19,27,26][k]))
+    if(!captured){b[2]+=sign*6;d[2]+=sign*7+5}
+    tube(a,b,10,7,black);tube(b,d,8,6,iron)
+    const near=k=>add(a,mul(diff(b,a),k))
+    tube(near(-.1),near(.36),10,14,navy)
+    tube(near(.34),near(.41),14,14,gold)
+    tube(d,add(d,[0,5,0]),7,8,red)
+    tube(add(d,[0,-6,0]),d,6,8,black)
+  }
+  const head=(x,y,z)=>add(S,[x,y,z])
+  tube(head(0,-2,0),head(0,10,0),18,16,red)
+  tube(head(0,9,0),head(0,31,0),10,16,black)
+  tube(head(0,26,0),head(0,40,0),20,12,navy,10)
+  tube(head(0,39,0),head(0,43,0),13,3,iron)
+  tube(head(0,26,0),head(0,28,0),21,21,gold,10)
+  for(const side of [-1,1]){
+    const p=(x,y,z)=>head(side*x,y,z)
+    tube(p(14,25,0),p(18,11,-3),7,10,iron,6)
+    tube(p(4,28,16),p(20,38,8),4,3,gold,5)
+    tube(p(20,38,8),p(27,54,6),3,.1,0xffdb75,5)
+    face([p(1,20,16),p(13,25,12),p(10,20,14),p(3,18,16)],0xffdf71,false)
+    face([p(0,17,18),p(13,19,12),p(6,9,12),p(0,7,14)],iron)
+    tube(p(1,13,17),p(7,15,15),1,1,gold,4)
+  }
+  tube(head(0,28,19),head(0,39,15),4,.1,red,5)
+  c.putImageData(pixels,0,0)
+  for(let j=0;j<36;j++){
+    const x=(j*257+60*t)%800,y=370-((j*67+33*t)%340)
+    line([[x,y],[x+3,y-2]],'#ffb063b0',1.6)
+  }
+}
 function draw(moves,t){
   const i=Math.min(Math.floor(t),moves.length-1), m=moves[i], u=t-i
   const stride=a=>a==='walk'?64:a==='run'?100:0
   const scale=Math.min(1,580/Math.max(1,moves.reduce((n,a)=>n+stride(a),0)))
   const x=400+scale*moves.reduce((n,a,j)=>n+stride(a)*(Math.min(1,Math.max(0,t-j))-.5),0)
-  c.drawImage(backdrop,0,0)
+  if($('#skin').value!=='Ronin 3D')c.drawImage(backdrop,0,0)
   const a=Math.sin(pi*u)**2, jump=m==='jump'?a:0, bend=m==='duck'?a:0
   const swing=Math.sin((m==='run'?6:4)*pi*u)*stride(m)/135
   const kick=m==='kick'?a:0, punch=m==='punch'?a*a:0
-  const legs=[], arms=[], anime=$('#skin').value==='Courier'
+  const legs=[], arms=[], anime=$('#skin').value!=='Explorer'
   const hip=[x,244+2*(m==="idle"?a:0)-94*jump+36*bend+6*swing*swing]
   const shoulder=[x+14*bend-13*kick+18*punch+8*swing*swing,hip[1]-52+5*bend]
   oval(x,322,48-21*jump,6,'#0c1924')
@@ -221,6 +385,7 @@ function draw(moves,t){
     line([shoulder,elbow,hand],color,11);oval(...hand,8,8,'#fff4de')
     if(side===-1)line([hip,shoulder],'#f6ebd6',35)
   }
+  if($("#skin").value==="Ronin 3D")return ronin(shoulder,hip,legs,arms,t)
   if(anime)return courier(shoulder,hip,legs,arms,t)
   const [sx,sy]=shoulder
   oval(sx,sy-30,24,23,'#fff4de');oval(sx+8,sy-30,18,12,'#152530')
@@ -242,10 +407,11 @@ function drawCapture(t){
   const pts=poses[n].map((p,j)=>p.map((v,k)=>v+(poses[Math.min(n+1,poses.length-1)][j][k]-v)*f))
   const mid=(a,b)=>pts[a].map((v,k)=>(v+pts[b][k])/2)
   const [x,y]=mid(0,1), hip=mid(6,7)
-  c.drawImage(backdrop,0,0)
+  if($('#skin').value!=='Ronin 3D')c.drawImage(backdrop,0,0)
   oval(hip[0],325,49,6,'#0c1924')
-  if($('#skin').value==='Courier'){
+  if($('#skin').value!=='Explorer'){
     const limbs=start=>[0,1].map(j=>[pts[start+j],pts[start+j+2],pts[start+j+4]])
+    if($('#skin').value==='Ronin 3D')return ronin([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps,true)
     return courier([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps)
   }
   for(const j of [0,1]){
@@ -299,6 +465,7 @@ function start(record){
     if(t<moves.length){frame=requestAnimationFrame(tick);return}
     rec?.stop();busy=false;stop()
     for(const el of $('form').elements)el.disabled=false
+    $('#orbit').disabled=$('#skin').value!=='Ronin 3D'
     statusLine.value='Complete · '+(moves.length*moveMs()/1000).toFixed(2)+' s'
   }
   tick()
@@ -370,8 +537,10 @@ for(const move of ['Walk','Run','Jump','Duck','Wave','Idle','Kick','Punch']){
   }
   $('#choices').append(b)
 }
+$('#orbit').oninput=()=>{if(sequence.length)show(+seek.value)}
 $('#speed').onchange=$('#skin').onchange=()=>{
   stop()
+  $('#orbit').disabled=$('#skin').value!=='Ronin 3D'
   if(sequence.length){show(+seek.value);statusLine.value='Ready'}
   else draw(['idle'],0)
 }

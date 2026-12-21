@@ -40,3 +40,9 @@ Run inference in a separate local process and import a pose file after it exits.
 ## Implemented model paths
 
 [Local models](MODELS.md) run in motion.py. MiniLM selects an action sequence. Pose Lite produces 2D joint samples at up to 12 Hz. Both write studio-local.html using the shared editor template. The proposed 3D pose exchange remains future work.
+
+## Ronin 3D
+
+The renderer builds tapered polygon meshes between joint positions, projects each vertex through a perspective camera and checks per-pixel depth in a CPU buffer. The camera slider spans 180 degrees. Armor, horns and two trailing scarf strips share the same projection. The sky and courtyard are cached artwork.
+
+Manual poses use the original side-view joint angles with lateral offsets. Imported poses use measured screen coordinates and estimated depth offsets. This approach keeps the performer centered and cannot recover true depth, hidden joints or full-body rotations from video. Both 2D characters remain available on slower devices.

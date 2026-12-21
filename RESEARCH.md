@@ -34,4 +34,4 @@ Record one row per trial with hardware, revision, backend, action, seed, cold or
 
 Can an artist reuse the same original character across three cuts without redrawing the entire sequence? After the CPU experiment, test a walk into frame, a close-up reaction and a jump landing. Keep one layered character design, palette and rig across shots. Compare full-rate playback with poses held for two frames at 24 fps. Keep camera movement independent of pose timing.
 
-Measure editing time, manual pose corrections, visible layer gaps and silhouette changes at each cut. Ask reviewers to identify the action and flag changes in costume or face. Publish the original test assets, timing data and failure cases. This study is planned. The current demo renders two selectable characters.
+Measure editing time, manual pose corrections, visible layer gaps and silhouette changes at each cut. Ask reviewers to identify the action and flag changes in costume or face. Publish the original test assets, timing data and failure cases. This study is planned. The current demo renders three selectable characters.
