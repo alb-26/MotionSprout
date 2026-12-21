@@ -57,7 +57,7 @@ textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445
 <p id="summary" role="status"></p></div>
 <div class="tools"><label for="skin">Character</label>
 <select id="skin"><option>Ronin 3D</option><option>Courier</option><option>Explorer</option></select>
-<label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
+<label for="shot">Lens</label><select id="shot"><option>Cinema</option><option>Steady</option></select><label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
 <section><canvas width="800" height="400" aria-label="Animated character preview"></canvas>
 <aside>
 <div class="row"><label for="cmd">Sequence</label><button type="button" id="clear">Clear</button></div>
@@ -268,17 +268,138 @@ function sky(yaw){
   }
   rgba.set(new Uint32Array(g.getImageData(0,0,800,400).data.buffer))
 }
+// Cache atmospheric perspective and bounced light with the environment.
+const plate=document.createElement('canvas')
+plate.width=800;plate.height=400
+const fx=plate.getContext('2d')
+function glow(g,x,y,r,color,aspect=1){
+  g.save();g.translate(x,y);g.scale(1,aspect)
+  const v=g.createRadialGradient(0,0,0,0,0,r)
+  v.addColorStop(0,color);v.addColorStop(1,color.slice(0,7)+'00')
+  g.fillStyle=v;g.fillRect(-r,-r,2*r,2*r);g.restore()
+}
+function lightSet(lights,yaw){
+  const night=world.light==='Night', city=world.kind==='City'
+  let seed=19
+  const random=()=> (seed=seed*16807%2147483647)/2147483647
+  const g=dusk.getContext('2d')
+  g.putImageData(pixels,0,0)
+  fx.save();fx.filter='blur(1.4px)';fx.drawImage(dusk,-3,-3,806,406);fx.restore()
+  const tint=fx.createLinearGradient(0,0,0,400)
+  tint.addColorStop(0,'#080b2c70')
+  tint.addColorStop(.54,night?'#5475a770':'#ff986461')
+  tint.addColorStop(.72,night?'#20315b80':'#451c4740')
+  tint.addColorStop(1,'#06091dcc')
+  fx.fillStyle=tint;fx.fillRect(0,0,800,400)
+  fx.globalCompositeOperation='screen'
+  // The sun sits behind the set. The glow spills over roof edges.
+  const sun=274+470*yaw
+  glow(fx,sun,106,244,night?'#6394ff8c':'#ff6528df')
+  glow(fx,sun,118,108,night?'#a3efff55':'#ffd37bba')
+  for(let j=0;j<55;j++){
+    const x=random()*800,y=150+random()*123
+    glow(fx,x,y,50+random()*190,night?'#64a8ed11':'#ffb17814',.08+random()*.15)
+  }
+  for(const [x,y,hue] of lights){
+    if(x<0||x>800||y<0||y>395)continue
+    glow(fx,x,y,73,hue+'a6');glow(fx,x,y,24,'#ffd88ee0')
+    glow(fx,x,y,95,hue+'55',.045)
+    for(let j=0;j<83;j++){
+      const a=random(),dx=(random()-.5)*(25+a*63)
+      fx.fillStyle=hue+(world.rain?'69':'31')
+      fx.fillRect(x+dx,288+a*113,random()*18,.4+random()*1.4)
+    }
+    glow(fx,x,338,49,hue+'52',2.2)
+  }
+  if(city){
+    glow(fx,670,180,230,'#fa16689c')
+    glow(fx,130,150,254,'#08bcff95')
+  }
+  fx.globalCompositeOperation='source-over'
+  // A foreground branch and petals frame the temple without obscuring the stage.
+  if(world.kind==='Temple'){
+    const branch=(x,y,angle,length,size)=>{
+      const a=x+Math.cos(angle)*length,b=y+Math.sin(angle)*length
+      fx.strokeStyle='#1d1023';fx.lineWidth=size;fx.lineCap='round'
+      fx.beginPath();fx.moveTo(x,y);fx.lineTo(a,b);fx.stroke()
+      if(size>2){
+        branch(a,b,angle+.57*random(),length*.69,size*.61)
+        branch(a,b,angle-.76*random(),length*.78,size*.56)
+      }else for(let j=0;j<33;j++){
+        const v=random()*2*pi,r=random()*27
+        fx.fillStyle=['#511734','#93354c','#ee6871','#ffb18c'][j%4]
+        fx.beginPath();fx.ellipse(a+r*Math.cos(v),b+r*Math.sin(v)*.63,2+random()*4,2,v,0,2*pi);fx.fill()
+      }
+    }
+    branch(-18,102,-.69,85,18);branch(814,32,3.18,60,12)
+  }
+  const vignette=fx.createRadialGradient(408,177,110,400,200,451)
+  vignette.addColorStop(0,'#07051900');vignette.addColorStop(1,'#030619cb')
+  fx.fillStyle=vignette;fx.fillRect(0,0,800,400)
+  const out=fx.getImageData(0,0,800,400)
+  for(let i=0;i<out.data.length;i+=4){
+    const grain=(random()-.5)*9
+    for(let k=0;k<3;k++)out.data[i+k]+=grain
+  }
+  rgba.set(new Uint32Array(out.data.buffer))
+}
+// Outline depth breaks and light the sun-facing edge of the armor.
+function edges(){
+  const cool=world.light==='Night'
+  for(let y=1;y<399;y++)for(let k=800*y+1;k<800*y+799;k++){
+    const d=depth[k]
+    if(d<=distances[k])continue
+    if(depth[k+1]<d-.058||depth[k-800]<d-.09)rgba[k]=cool?0xffffda8b:0xff7ecbff
+    else if(depth[k-1]<d-.046||depth[k+800]<d-.06)rgba[k]=0xff190b0c
+  }
+}
+function finishShot(t,eye,tip,action,phase){
+  const strike=action==='kick'||action==='punch'
+  const power=strike?Math.sin(phase*pi)**19:0
+  c.save();c.globalCompositeOperation='screen'
+  const [x,y]=eye
+  glow(c,x,y,23,'#ff511195');glow(c,x,y,51,'#ff962089',.053)
+  if(power>.015){
+    const [a,b]=tip
+    c.globalAlpha=power
+    glow(c,a,b,92,'#ff6326bf')
+    glow(c,a,b,120,'#ffe3909a',.06)
+    for(let j=0;j<20;j++){
+      const angle=j*2.4, r=12+(phase-.26)*((j*23)%165)
+      const p=s=>[a+Math.cos(angle)*s,b+Math.sin(angle)*s*.8]
+      line([p(r),p(r+4+j%14)],j%2?'#ffb23a':'#ffe4a6',1+j%2)
+    }
+    c.beginPath()
+    c.moveTo(a-150,b+58);c.quadraticCurveTo(a-8,b+46,a+21,b-34)
+    c.quadraticCurveTo(a-2,b+60,a-150,b+58)
+    c.fillStyle='#ffda96cc';c.fill()
+  }
+  c.restore()
+  if(world.kind==='Temple'&&!world.rain&&!world.snow){
+    for(let i=0;i<19;i++){
+      const x=(i*157+100*t+36*Math.cos(i+t*5))%850-15,y=(i*193+t*(38+i))%410
+      c.fillStyle=i%3?'#ffa1abad':'#fa5778bb'
+      c.beginPath();c.ellipse(x,y,2+i%5,.8+Math.abs(Math.sin(t*5+i))*2,i+t*3,0,2*pi);c.fill()
+    }
+  }
+  if($('#shot').value==='Cinema'){
+    const scale=1.055+.035*Math.sin(t*1.8)+power*.15
+    const dx=400+Math.sin(t*1.5)*34,dy=194+power*19
+    fx.drawImage(canvas,0,0)
+    c.drawImage(plate,dx*(1-scale),dy*(1-scale),800*scale,400*scale)
+  }
+}
 function ronin(shoulder,hip,legs,arms,t,captured=false){
 
   const yaw=Number($('#orbit').value)*pi/180, co=Math.cos(yaw),si=Math.sin(yaw)
   const wide=sequence.includes("jump")
-  const zoom=captured?1.06:wide?1.15:1.54
+  const zoom=captured?.97:wide?1.05:1.48
 
   const project=([x,y,z])=>{
     const f=520/(520+x*si-z*co)
     return [400+zoom*f*(x*co+z*si),166+zoom*f*((captured?171:wide?157:114)-y),f]
   }
-  const navy=0x262644, iron=0x50547b, black=0x161528, gold=0xf3ac47, red=0xd52236
+  const navy=0x191939, iron=0x393962, black=0x100e21, gold=0xfdb557, red=0xe20e35
   function face(points,color,lit=true){
     const [a,b,d]=points
     const normal=unit(cross(diff(b,a),diff(d,a)))
@@ -303,9 +424,10 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     face(lo,color);face(hi,color)
   }
   // Build static meshes only when the prompt or camera changes.
-  const key=[yaw,zoom,world.light,world.kind,world.snow,world.bias,...world.sizes].join('/')
+  const key=[yaw,zoom,world.rain,world.light,world.kind,world.snow,world.bias,...world.sizes].join('/')
   if(key!==lastView){
     depth.fill(0);sky(yaw)
+    const lights=[]
     const [temples,gates,trees,towers,lamps]=world.sizes
     const night=world.light==='Night', snow=world.snow
     const trim=night?0x465485:0x782d37, roof=snow?0xb5d4ec:0x29203e
@@ -373,6 +495,12 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     for(let i=0;i<trees;i++)site(.4+world.bias+spread(i,trees,Math.min(4.8,trees*.19)),415+(i%4)*96,(at,box)=>{
       const h=135+(i*73)%190
       box(0,0,0,14,h,14,0x352938)
+      for(let j=0;j<11;j++){
+        const phase=j*2.4+i, r=(.31-.019*j)*h
+        const x=r*Math.cos(phase),z=r*Math.sin(phase),y=h*(.15+j*.071)
+        tube(at(x*.3,y+h*.135,z*.3),at(x,y,z),.09*h,.015*h,0x153449,5)
+        if(snow)tube(at(x*.3,y+h*.175,z*.3),at(x,y+6,z),.078*h,.01*h,0xc6deed,5)
+      }
       for(let j=0;j<4;j++){
         const y=h*(.13+j*.22),r=h*(.29-.045*j)
         tube(at(0,y,0),at(0,y+h*.48,0),r,0,0x174451,7)
@@ -381,26 +509,42 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     })
     for(let i=0;i<towers;i++)site(.4+world.bias+spread(i,towers,Math.min(4.6,towers*.17)),550+i%3*145,(at,box)=>{
       const h=125+(i*137)%305
+      for(let k=0;k<5;k++){
+        const hh=(k*71+i*39)%h
+        box(-33+k*16,hh,63,4,8,3,0xff9273)
+      }
+      box(0,h,0,4,59,4,black)
+      box(0,h+59,0,7,6,6,red)
       box(0,0,0,124,h,120,0x25254c)
       box(50,0,62,6,h,5,i%2?0xff3571:0x25eefa)
       for(let j=0;j<h-16;j+=22)box(-12,j,62,78,6,4,j%3?0x6562b9:0xff699f)
     })
     for(let i=0;i<lamps;i++)site(.55+world.bias+spread(i,lamps,Math.max(1.45,lamps*.52)),280,(at,box)=>{
+      lights.push([...project(at(0,86,12)).slice(0,2),"#ff6823"])
       box(0,0,0,27,14,27,iron);box(0,14,0,9,54,9,black)
       box(0,65,0,33,6,33,black);box(0,71,0,24,31,24,0xffb646)
       for(const k of [-1,1])box(11*k,71,12,3,31,3,0x61213a)
       tube(at(0,102,0),at(0,121,0),31,3,roof,4)
     })
+    lightSet(lights,yaw)
     scenery.set(rgba);distances.set(depth);lastView=key
   }else{rgba.set(scenery);depth.set(distances)}
-  tube([0,-4,0],[0,-3,0],40,40,0x23192e,18)
+  const shadow=project([0,-3,0])
+  for(let dy=-15;dy<=15;dy++)for(let dx=-100;dx<=100;dx++){
+    const amount=Math.max(0,1-(dy/15)**2-(dx/100)**2)
+    const k=(Math.round(shadow[1])+dy)*800+400+dx
+    if(amount>0)for(let j=0;j<3;j++)pixels.data[k*4+j]*=1-.86*amount
+  }
 
   const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],side]:[side,320-p[1],p[0]-hip[0]]
   const H=point(hip), S=point(shoulder)
+  const ready=captured?0:1-Math.sin(t*pi)**2
+  const breath=ready*(5+1.7*Math.cos(t*pi*3))
+  H[1]-=breath;S[1]-=breath;S[2]+=ready*6
   for(let j=0;j<2;j++){
     const sign=j?1:-1
     const [a,b,d]=legs[j].map((v,k)=>point(v,sign*[9,14,19][k]))
-    if(!captured){d[2]+=sign*9;b[2]+=5}
+    if(!captured){d[2]+=sign*(9+ready*13);b[2]+=5+10*ready;b[1]-=breath*.5}
     tube(a,b,13,9,navy);tube(b,d,9,6,black)
     tube(b,add(mul(b,.35),mul(d,.65)),10,7,iron)
     tube(b,add(b,[0,3,0]),10,10,gold)
@@ -418,13 +562,21 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   tube(H,torso(.13),19,18,red)
   // The scarf trails behind the neck in two independently rippling strips.
   for(const side of [-1,1]){
-    const tail=(i,w)=>add(S,[side*(7+2*i)+6*Math.sin(t*5+i*.3),4+w-1.7*i+5*Math.sin(7*t-i*.5),-i*9])
-    for(let i=0;i<10;i++)face([tail(i,0),tail(i,9),tail(i+1,9),tail(i+1,0)],side===1?red:0xff4832)
+    const tail=(i,w)=>add(S,[side*(7+2*i)+6*Math.sin(t*5+i*.3),6+w-1.1*i+9*Math.sin(7*t-i*.5),-i*13])
+    for(let i=0;i<10;i++)face([tail(i,0),tail(i,13),tail(i+1,13),tail(i+1,0)],side===1?red:0xff4832)
   }
   for(let j=0;j<2;j++){
     const sign=j?1:-1
     const [a,b,d]=arms[j].map((v,k)=>point(v,sign*[19,27,26][k]))
-    if(!captured){b[2]+=sign*6;d[2]+=sign*7+5}
+    if(!captured){
+      b[2]+=sign*6;d[2]+=sign*7+5
+      a[1]-=breath;a[2]+=ready*6
+      // Blend into a raised guard between moves.
+      for(let k=0;k<3;k++){
+        b[k]+=ready*([sign*26,S[1]-24,S[2]+sign*9][k]-b[k])
+        d[k]+=ready*([sign*17,S[1]-8+sign*6,S[2]+23+sign*9][k]-d[k])
+      }
+    }
     tube(a,b,10,7,black);tube(b,d,8,6,iron)
     const near=k=>add(a,mul(diff(b,a),k))
     tube(near(-.1),near(.36),10,14,navy)
@@ -432,7 +584,26 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     tube(d,add(d,[0,5,0]),7,8,red)
     tube(add(d,[0,-6,0]),d,6,8,black)
   }
+  // Segmented thigh guards and gold-edged shoulder plates.
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++){
+      const skirt=(w,v)=>add(H,[side*(13+v*.34),-v,w-3])
+      const v=i*7
+      face([skirt(-12,v),skirt(11,v),skirt(13,v+8),skirt(-15,v+8)],iron)
+      face([skirt(-15,v+8),skirt(13,v+8),skirt(13,v+9),skirt(-15,v+9)],gold)
+      const shoulderPlate=(q,z)=>add(S,[side*(15+q),8-q*.67-i*5,z])
+      face([shoulderPlate(0,-14),shoulderPlate(0,15),shoulderPlate(19,12),shoulderPlate(19,-15)],i%2?navy:iron)
+      tube(shoulderPlate(19,-15),shoulderPlate(19,12),1,1,gold,4)
+    }
+    tube(add(S,[side*16,1,15]),add(S,[0,-14,21]),1.5,2,gold,5)
+  }
+  tube(add(S,[0,-9,22]),add(S,[0,-20,22]),5,1,red,5)
   const head=(x,y,z)=>add(S,[x,y,z])
+  for(const side of [-1,1]){
+    for(let j=0;j<3;j++){
+      tube(head(side*14,32-j*5,-8),head(side*(23-j*3),35-j*8,-28-j*3),6,.15,navy,5)
+    }
+  }
   tube(head(0,-2,0),head(0,10,0),18,16,red)
   tube(head(0,9,0),head(0,31,0),10,16,black)
   tube(head(0,26,0),head(0,40,0),20,12,navy,10)
@@ -448,16 +619,19 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     tube(p(1,13,17),p(7,15,15),1,1,gold,4)
   }
   tube(head(0,28,19),head(0,39,15),4,.1,red,5)
+  edges()
   c.putImageData(pixels,0,0)
   if(world.snow||world.rain)for(let j=0;j<130;j++){
     const x=(j*139+t*64)%800,y=(j*113+t*(world.rain?650:83))%400
     if(world.snow)oval(x,y,1+j%2,1+j%2,'#ffffffbc')
     else line([[x,y],[x+2,y+19]],'#b0e1ff80',1)
   }
-  for(let j=0;j<36;j++){
+  for(let j=0;j<52;j++){
     const x=(j*257+60*t)%800,y=370-((j*67+33*t)%340)
     if(!world.snow&&!world.rain&&world.light==='Sunset')line([[x,y],[x+3,y-2]],'#ffb063b0',1.6)
   }
+  const action=captured?'':sequence[Math.floor(t)]
+  finishShot(t,project(head(0,21,16)),project(point((action==='kick'?legs:arms)[1][2],23)),action,t%1)
 }
 function draw(moves,t){
   const i=Math.min(Math.floor(t),moves.length-1), m=moves[i], u=t-i
@@ -653,7 +827,7 @@ for(const move of ['Walk','Run','Jump','Duck','Wave','Idle','Kick','Punch']){
   $('#choices').append(b)
 }
 $('#orbit').oninput=()=>{if(sequence.length)show(+seek.value)}
-$('#speed').onchange=$('#skin').onchange=()=>{
+$('#shot').onchange=$('#speed').onchange=$('#skin').onchange=()=>{
   stop()
   $('#orbit').disabled=$('#skin').value!=='Ronin 3D'
   if(sequence.length){show(+seek.value);statusLine.value='Ready'}

@@ -12,9 +12,11 @@
 
 ## Two optional pretrained CPU models
 
-[Windows setup and model guide](MODELS.md) · Run **setup.cmd** once, then open **studio.cmd** for English prompts or drop a video onto it to animate either character. MiniLM matches existing actions. MediaPipe follows a performer. Both operate locally after setup.
+[Windows setup and model guide](MODELS.md) · Run **setup.cmd** once, then open **studio.cmd** for English prompts or drop a video onto it to animate a character. MiniLM matches existing actions. MediaPipe follows a performer. Both operate locally after setup.
 
 ## Make a six-second clip
+
+**Ronin 3D** uses a raised guard, layered armor and moving scarf. The Cinema lens pushes closer on strikes. Choose Steady for a fixed frame. Both modes include the lighting and weather in exports.
 
 Open **index.html**, write an English scene prompt and click **Build scene**. Try “In a snowy forest at night with 18 pines and 6 lanterns, a warrior walks then jumps. Side view.” The three preset buttons provide editable examples. Read the scene summary and action timeline to see what was recognized.
 
@@ -41,7 +43,7 @@ Choose one to eight actions separated by commas or **then**. At 1× each lasts 1
 
 The standalone HTML editor uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
 
-**Verification.** In offline headless Chromium on Linux, the four-action example produced 120 decodable frames during concurrent tests at 800 × 400 in one run. The GIF above samples three scenes separately. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
+**Verification.** In offline headless Chromium on Linux, the four-action example produced 144 decodable frames at 800 × 400 in one standalone test. The GIF above samples three scenes separately. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
 
 ## Reproduce the smoke test
 
