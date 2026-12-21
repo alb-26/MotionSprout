@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' file:; style-src 'unsafe-inline'; connect-src 'none'">
 <title>MotionSprout • Studio</title>
 <style>
 *{box-sizing:border-box}
@@ -55,7 +55,7 @@ textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445
 <div class="row"><textarea id="story" rows="2" maxlength="450"></textarea><button id="build" type="button">Build scene</button></div>
 <div id="presets"><button type="button">Temple</button> <button type="button">Snow forest</button> <button type="button">Neon city</button></div>
 <p id="summary" role="status"></p></div>
-<div class="tools"><label for="skin">Character</label>
+<div class="tools"><label for="engine">Renderer</label><select id="engine"><option value="cpu">CPU · Classic</option><option value="gl">WebGL · V2</option></select><label for="skin">Character</label>
 <select id="skin"><option>Ronin 3D</option><option>Armored 3D</option><option>Courier</option><option>Explorer</option></select>
 <label for="shot">Lens</label><select id="shot"><option>Cinema</option><option>Steady</option><option>Bust</option><option>Portrait</option></select><label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
 <section><canvas width="800" height="400" aria-label="Animated character preview"></canvas>
@@ -70,6 +70,8 @@ textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445
 <input type="range" id="seek" min="0" max="4" step=".001" value="0"></article>
 <footer><output role="status">Ready</output><span>800 × 400 &nbsp; / &nbsp; 24 fps target &nbsp; / &nbsp; 1.5 s per move at 1×</span></footer>
 </form></main>
+<script src="vendor/three.min.js"></script>
+<script src="engine.js"></script>
 <script>
 const $=s=>document.querySelector(s), canvas=$('canvas'), c=canvas.getContext('2d')
 const statusLine=$('output'), save=$('#save'), pi=Math.PI
@@ -571,6 +573,21 @@ function humanHead(S,t,face,tube,yaw){
 }
 
 const is3D=()=>$('#skin').value.endsWith('3D')
+let backend=null, stageV2=null
+function fallback(){
+  backend=null
+  $('#engine').value='cpu'
+  lastView=''
+  statusLine.value='WebGL unavailable · using CPU'
+}
+function chooseBackend(){
+  if($('#engine').value==='gl'){
+    try{
+      stageV2??=createStage(THREE,fallback)
+      backend=stageV2
+    }catch(e){console.warn(e.message);fallback()}
+  }else backend=null
+}
 function ronin(shoulder,hip,legs,arms,t,captured=false){
 
   const yaw=Number($('#orbit').value)*pi/180, co=Math.cos(yaw),si=Math.sin(yaw)
@@ -593,6 +610,7 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   }
   const navy=0x191939, iron=0x393962, black=0x100e21, gold=0xfdb557, red=0xe20e35
   function face(points,color,lit=true){
+    if(backend)return backend.face(points,color,lit)
     const [a,b,d]=points
     const normal=unit(cross(diff(b,a),diff(d,a)))
     const lum=lit?.52+.65*Math.abs(normal[0]*.65+normal[1]*.65+normal[2]*.36):1
@@ -617,8 +635,8 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   }
   // Build static meshes only when the prompt or camera changes.
   const key=[yaw,zoom,world.rain,world.light,world.kind,world.snow,world.bias,...world.sizes].join('/')
-  if(key!==lastView){
-    depth.fill(0);sky(yaw)
+  if(backend?backend.begin(key,yaw):key!==lastView){
+    if(!backend){depth.fill(0);sky(yaw)}
     const lights=[]
     const [temples,gates,trees,towers,lamps]=world.sizes
     const night=world.light==='Night', snow=world.snow
@@ -649,7 +667,7 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
       const x=i*50,z=j*50
       if(Math.hypot(x+25,z+25)>399)continue
       face([[x,-7,z],[x+50,-7,z],[x+50,-7,z+50],[x,-7,z+50]],0x20192e,false)
-      face([[x,-6,z],[x+49,-6,z],[x+49,-6,z+49],[x,-6,z+49]],stone+((i*7+j*17+240)%5)*0x030304,false)
+      face([[x,-6,z],[x+49,-6,z],[x+49,-6,z+49],[x,-6,z+49]],stone+((i*7+j*17+240)%5)*0x030304,!!backend)
     }
     for(const r of [115,119,220])for(let j=0;j<64;j++){
       const p=(i,d)=>[d*Math.sin(i*pi/32),-5,d*Math.cos(i*pi/32)]
@@ -712,17 +730,21 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
       for(let j=0;j<h-16;j+=22)box(-12,j,62,78,6,4,j%3?0x6562b9:0xff699f)
     })
     for(let i=0;i<lamps;i++)site(.55+world.bias+spread(i,lamps,Math.max(1.45,lamps*.52)),280,(at,box)=>{
+      if(backend)backend.lamp(at(0,86,22))
       lights.push([...project(at(0,86,12)).slice(0,2),"#ff6823"])
       box(0,0,0,27,14,27,iron);box(0,14,0,9,54,9,black)
       box(0,65,0,33,6,33,black);box(0,71,0,24,31,24,0xffb646)
       for(const k of [-1,1])box(11*k,71,12,3,31,3,0x61213a)
       tube(at(0,102,0),at(0,121,0),31,3,roof,4)
     })
+    if(backend)backend.finishStage()
+    else {
     lightSet(lights,yaw)
     scenery.set(rgba);distances.set(depth);lastView=key
-  }else{rgba.set(scenery);depth.set(distances)}
+    }
+  }else if(!backend){rgba.set(scenery);depth.set(distances)}
   const shadow=project([0,-3,0])
-  if(!close)for(let dy=-15;dy<=15;dy++)for(let dx=-100;dx<=100;dx++){
+  if(!backend&&!close)for(let dy=-15;dy<=15;dy++)for(let dx=-100;dx<=100;dx++){
     const amount=Math.max(0,1-(dy/15)**2-(dx/100)**2)
     const k=(Math.round(shadow[1])+dy)*800+400+dx
     if(amount>0)for(let j=0;j<3;j++)pixels.data[k*4+j]*=1-.86*amount
@@ -829,8 +851,8 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   }
   tube(head(0,28,19),head(0,39,15),4,.1,red,5)
   }
-  edges()
-  c.putImageData(pixels,0,0)
+  if(backend)backend.render(yaw,focus,wide,captured,lens,t)
+  else {edges();c.putImageData(pixels,0,0)}
   if(world.snow||world.rain)for(let j=0;j<130;j++){
     const x=(j*139+t*64)%800,y=(j*113+t*(world.rain?650:83))%400
     if(world.snow)oval(x,y,1+j%2,1+j%2,'#ffffffbc')
@@ -842,7 +864,8 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   }
   const action=captured?'':sequence[Math.floor(t)]
   const tip=unmasked?(action==='kick'?legs3:arms3)[1][2]:point((action==='kick'?legs:arms)[1][2],23)
-  finishShot(t,unmasked?null:project(add(S,[0,21,16])),project(tip),close?'':action,t%1)
+  const screen=backend?backend.project:project
+  finishShot(t,unmasked?null:screen(add(S,[0,21,16])),screen(tip),close?'':action,t%1)
 }
 function draw(moves,t){
   const i=Math.min(Math.floor(t),moves.length-1), m=moves[i], u=t-i
@@ -966,7 +989,7 @@ function start(record){
     if(t<moves.length){frame=requestAnimationFrame(tick);return}
     rec?.stop();busy=false;stop()
     for(const el of $('form').elements)el.disabled=false
-    $('#shot').disabled=$('#orbit').disabled=!is3D()
+    $('#engine').disabled=$('#shot').disabled=$('#orbit').disabled=!is3D()
     statusLine.value='Complete · '+(moves.length*moveMs()/1000).toFixed(2)+' s'
   }
   tick()
@@ -1038,10 +1061,15 @@ for(const move of ['Walk','Run','Jump','Duck','Wave','Idle','Kick','Punch']){
   }
   $('#choices').append(b)
 }
+$('#engine').onchange=()=>{
+  stop();chooseBackend()
+  if(sequence.length)show(+seek.value)
+  statusLine.value=backend?'WebGL · V2':statusLine.value.includes('unavailable')?statusLine.value:'CPU · Classic'
+}
 $('#orbit').oninput=()=>{if(sequence.length)show(+seek.value)}
 $('#shot').onchange=$('#speed').onchange=$('#skin').onchange=()=>{
   stop()
-  $('#shot').disabled=$('#orbit').disabled=!is3D()
+  $('#engine').disabled=$('#shot').disabled=$('#orbit').disabled=!is3D()
   if(sequence.length){show(+seek.value);statusLine.value='Ready'}
   else draw(['idle'],0)
 }
@@ -1055,7 +1083,7 @@ function buildScene(){
     world=next
     $('#orbit').value=world.angle;$('#orbit').disabled=false
     if(!is3D())$('#skin').value='Ronin 3D'
-    $('#shot').disabled=false
+    $('#engine').disabled=$('#shot').disabled=false
     const text=$('#story').value.toLowerCase()
     if(/portrait|close[ -]?up/.test(text))$('#shot').value='Portrait'
     else if(/waist[ -]?up|bust/.test(text))$('#shot').value='Bust'
@@ -1075,7 +1103,11 @@ Array.from($('#presets').children).forEach((el,i)=>el.onclick=()=>{
   $('#story').value=examples[i];buildScene()
 })
 describe()
+if(location.hash==='#v2'){
+  $('#engine').value='gl';chooseBackend()
+}
 seek.oninput=()=>{stop();show(+seek.value);statusLine.value='Paused'}
 update()
+if(location.hash==='#v2'&&!backend)statusLine.value='WebGL unavailable · using CPU'
 
 </script></html>

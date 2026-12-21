@@ -54,3 +54,13 @@ The renderer softens the environment, layers atmosphere and reflected lantern hi
 ## Human character
 
 Ronin 3D and Armored 3D share a motion timeline. The unmasked rig attaches the neck and head to the shoulder midpoint. Elliptical mesh sections define the torso and limbs. The split coat and head movement follow the playback clock, so scrubbing repeats the same pose. Portrait and Bust project character vertices around a moving shoulder target while the background stays cached. The face uses authored geometry and timed blinks. It does not infer identity or expression from a reference.
+
+## V2 rendering path
+
+V2.html selects the WebGL backend in the shared editor. The local [Three.js 0.160.1](https://www.npmjs.com/package/three/v/0.160.1) browser build is distributed unchanged with its [MIT license](vendor/three.LICENSE). The classic browser script supports opening the extracted files directly.
+
+The scene and pose builders feed triangles to engine.js. Two batches store the environment and two store the performer. Each pair separates lit surfaces from flat colors such as eyes. Stage geometry is cached by layout and camera settings. The renderer reuses typed arrays and uploads the active actor ranges per frame.
+
+The perspective camera tracks the selected lens. Hemisphere fill, a directional key, rim lighting, a 512-pixel shadow map, fog and local glow sprites light the set. The WebGL image is copied into the editor canvas, where weather and action effects are added before video capture. The sky, glow halos and contact shadow are illustrative effects.
+
+The offline WebGL smoke test exercises Chromium software rendering, export and disabled-WebGL fallback. It does not measure performance on a physical GPU. Renderer selection is independent of the Python inference backend.

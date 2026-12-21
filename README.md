@@ -10,6 +10,19 @@
 
 [Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 
+## V2 · WebGL renderer
+
+Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) and open **V2.html** in a desktop browser. Keep the vendor folder and engine.js beside index.html. No package installation or server is needed for rendering.
+
+![WebGL studio with the animated fighter in a sunset courtyard](webgl.png)
+
+- Select **WebGL · V2** in the renderer menu of any 3D project, including a newly generated studio-local.html from the optional Python tools.
+- Try the temple, forest and city presets. Switch between Bust, Portrait and Cinema, rotate the camera, and export WebM.
+- **CPU · Classic** remains the default in index.html. Opening V2.html requests WebGL and falls back to Classic when unavailable. The two 2D characters always use Canvas.
+- WebGL can use integrated graphics when available. It may use software rendering, depending on your browser and driver. Compare both renderers on the same shot before choosing one.
+
+V2 changes how the existing motion and character geometry are rendered. It does not add a new character model, skeletal importer or generative AI model.
+
 ## Two optional pretrained CPU models
 
 [Windows setup and model guide](MODELS.md) · Run **setup.cmd** once, then open **studio.cmd** for English prompts or drop a video onto it to animate a character. MiniLM matches existing actions. MediaPipe follows a performer. Both operate locally after setup.
@@ -55,6 +68,7 @@ Only contributors running tests need Python and Playwright. Run these commands f
 python -m pip install playwright
 python -m playwright install chromium
 python test.py
+python test_webgl.py
 ```
 
 The test opens the local page with browser networking disabled, checks input handling and rendering, and verifies a WebM download. Set CHROME_BIN to override the Chromium executable.
