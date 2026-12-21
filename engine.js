@@ -92,10 +92,17 @@ function createStage(T, onLoss) {
   const stage=[batch(false,18000),batch(true,65000)]
   const actor=[batch(false,12000),batch(true,30000)]
   let target=stage,layout='',previousSky=''
+  let rig=null
   const vec=new T.Vector3()
   return {
     renderer,
+    get rig(){return rig},
+    pose(...args){
+      rig??=createHumanRig(T,scene,humanData)
+      return rig.pose(...args)
+    },
     begin(id,yaw){
+      rig?.hide()
       const skyKey=world.light+yaw
       if(previousSky!==skyKey){
         sky(yaw);background.needsUpdate=true;previousSky=skyKey

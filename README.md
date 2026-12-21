@@ -2,6 +2,12 @@
 
 **Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
 
+## Skeletal animation
+
+![Ember punching, Jade kicking and the running rig](rig.gif)
+
+Open **V2.html**, choose **Ember 3D** or **Jade 3D** and try `wave then punch then kick`. Toggle **Rig** to see the 46 bones while scrubbing. Turn it off before exporting a clean clip. [Character guide and credits](HUMAN.md)
+
 ![MotionSprout studio with move buttons and a scrub timeline](studio.png)
 
 ### Scene sampler · three settings and four shots
@@ -12,7 +18,7 @@
 
 ## V2 · WebGL renderer
 
-Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) and open **V2.html** in a desktop browser. Keep the vendor folder and engine.js beside index.html. No package installation or server is needed for rendering.
+Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) and open **V2.html** in a desktop browser. Keep the entire extracted folder together. No package installation or server is needed for rendering.
 
 ![WebGL studio with the animated fighter in a sunset courtyard](webgl.png)
 
@@ -21,7 +27,7 @@ Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/he
 - **CPU · Classic** remains the default in index.html. Opening V2.html requests WebGL and falls back to Classic when unavailable. The two 2D characters always use Canvas.
 - WebGL can use integrated graphics when available. It may use software rendering, depending on your browser and driver. Compare both renderers on the same shot before choosing one.
 
-V2 changes how the existing motion and character geometry are rendered. It does not add a new character model, skeletal importer or generative AI model.
+Ember and Jade share one skinned body. If WebGL is unavailable the studio switches to Ronin 3D.
 
 ## Two optional pretrained CPU models
 
@@ -45,7 +51,7 @@ The Ronin, tiled platform, railings, mountains, pagodas, gates, lamps, towers an
 
 Use **Clear** to start fresh, then tap moves to build a clip. Drag the timeline to inspect a pose or click any segment to jump to its start. Play resumes from the cursor. Export always records the full sequence without the controls.
 
-Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Ronin 3D, Armored 3D, Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
+Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Ember 3D, Jade 3D, Ronin 3D, Armored 3D, Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
 
 | Actions | Motion |
 | --- | --- |
@@ -81,4 +87,4 @@ Open an issue with your CPU, RAM, OS, browser version, command sequence and obse
 
 ## Where this is going
 
-MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers four selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.
+MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers six selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.

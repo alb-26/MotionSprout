@@ -64,3 +64,7 @@ The scene and pose builders feed triangles to engine.js. Two batches store the e
 The perspective camera tracks the selected lens. Hemisphere fill, a directional key, rim lighting, a 512-pixel shadow map, fog and local glow sprites light the set. The WebGL image is copied into the editor canvas, where weather and action effects are added before video capture. The sky, glow halos and contact shadow are illustrative effects.
 
 The offline WebGL smoke test exercises Chromium software rendering, export and disabled-WebGL fallback. It does not measure performance on a physical GPU. Renderer selection is independent of the Python inference backend.
+
+## Skinned characters
+
+Ember and Jade use a shared 46-bone skeleton in WebGL. See the [character guide](HUMAN.md) for skinning, input limits and mesh provenance.
