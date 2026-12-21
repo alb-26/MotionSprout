@@ -2,9 +2,13 @@
 
 [Home](README.md) · [Architecture](ARCHITECTURE.md)
 
+## Text-to-video
+
+[Wan CPU experiment](WAN.md) runs separately from the browser editor and optional motion.py models.
+
 ## Built-in motion generator
 
-Select a 3D character and **Generate** in the motion menu. This works offline without Python. The scene parser or optional MiniLM matcher supplies action names. A seeded low-rank Gaussian model samples a whole motion for each slot. The same action, slot and seed reproduce the trajectory. Video capture bypasses generation.
+Select a 3D character and **Vary actions** in the motion menu. This works offline without Python. The scene parser or optional MiniLM matcher supplies action names. A seeded low-rank Gaussian model samples a whole motion for each slot. The same action, slot and seed reproduce the trajectory. Video capture bypasses generation.
 
 The bundled **motion-data.js** contains a mean and six principal components for each of eight actions. **train_motion.py** fits them with NumPy from 320 synthetic examples per action using varied timing, reach, strength, lift and follow-through. Run `python train_motion.py` with NumPy installed to rebuild the data. **generate.js** interpolates 33 samples of torso offsets and limb angles and reconstructs joints with fixed segment lengths. The renderer then applies its guard pose and character rig.
 

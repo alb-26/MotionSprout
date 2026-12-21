@@ -81,3 +81,7 @@ Full renders at 800 × 400. Lite reduces face and hair tessellation and renders 
 For Ember and Jade, performance.js maps each timeline slot to stage coordinates. It derives step anchors from sequence distances and time, so jumping to a frame requires no replay. The solver uses bind-pose limb lengths, lowers the pelvis for reach, and aims each thigh and shin through the solved knee. Arm flexion blends in angle space. The camera and ground shadow share the forward travel offset.
 
 Video poses follow a separate path. motion.py filters low-confidence samples per joint, smooths motion with speed-dependent weights, and centers depth on the hips. The browser interpolates depth for 3D and discards it for 2D. Earlier two-coordinate recordings retain the lateral depth approximation. The test_performance.py fixture uses synthetic landmarks and covers both formats. Check real tracking separately with test_models.py and a local clip.
+
+## Independent text-to-video experiment
+
+wan.py sends UTF-8 prompt text to a local stable-diffusion.cpp process with the Wan 2.1 1.3B diffusion transformer, UMT5 encoder and Wan VAE. It bypasses the action parser and browser renderer. A model failure ends the run without a procedural fallback. See [setup and evaluation](WAN.md).

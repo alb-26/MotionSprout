@@ -2,6 +2,11 @@
 
 **Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
 
+## Choose a workflow
+
+- **Pretrained text-to-video** uses Wan 2.1 to generate frames directly from a prompt. Run **wan-setup.cmd** once, then **wan-render.cmd** on x64 Windows. This experimental CPU workflow downloads about 4.2 GB and has not been tested on the target 8 GB laptop. [Setup and benchmark](WAN.md)
+- **Editable animation** runs in **V2.html** without downloads after extraction. Choose from eight actions and vary the performance. This renderer provides explicit control over poses and staging.
+
 ## Updated character models
 
 ![Earlier render on the left and new character on the right](character-review.jpg)
@@ -14,13 +19,13 @@ The left column shows the earlier models. The right shows the new Ember and Jade
 
 Open **V2.html** and try `run, kick, punch` with **Ember 3D** or **Jade 3D**. Use the **Steady** lens and a camera angle near 63° to see the footwork. Both characters travel across the stage, shift weight onto the supporting leg and prepare for jumps and strikes. The camera follows their movement. [Rig and motion details](HUMAN.md)
 
-## Generate a take offline
+## Vary a 3D take offline
 
 ![Ember waving among falling cherry petals at sunset](grove.png)
 
 1. Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) and open **V2.html**.
 2. Choose **Cherry grove** or type `A fighter jumps then kicks in a cherry blossom grove at sunset with a gate and six lanterns` and click **Build scene**.
-3. Set **3D motion** to **Generate** and play. **New take** changes the seed. Keep the seed and sequence to repeat a take. [How the local model works](MODELS.md#built-in-motion-generator)
+3. Set **3D motion** to **Vary actions** and play. **New take** changes the seed. Keep the seed and sequence to repeat a take. [How the local model works](MODELS.md#built-in-motion-generator)
 4. Try **Lite** on older integrated graphics. It renders the 3D scene at 560 × 280, simplifies blossoms and removes shadow maps and surface bumps. The final canvas and WebM remain 800 × 400.
 
 ## Skeletal animation

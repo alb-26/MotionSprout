@@ -14,7 +14,7 @@ Both designs share a body with 9,159 vertices and 18,268 triangles. The vertex a
 - A wave triggers a smile. Punches, kicks and running trigger an effort expression. The renderer switches among cached textures for these expressions and blinks. This is a small authored set with no lip sync or expression recognition. The coat follows the skeleton and the scarf tails follow time. There is no cloth simulation.
 
 - **human-data.js** holds the triangulated body, bind positions, parent indices, color regions and up to four bone influences per vertex.
-- **performance.js** sets foot targets, body weight shifts and the timing of windup and recovery for timeline actions. Both Classic and Generate motion pass through this step on Ember and Jade.
+- **performance.js** sets foot targets, body weight shifts and the timing of windup and recovery for timeline actions. Both Classic and Vary actions modes pass through this step on Ember and Jade.
 - **skeleton.js** builds a Three.js SkinnedMesh with 46 bones. It normalizes weights, rotates the spine and limbs toward the timeline pose and curls 30 finger joints using one grip control. For timeline actions a two-bone inverse kinematics solver bends each knee toward its foot target. For imported video the lower ankle determines ground height, with an offset for jumps.
 - **engine.js** renders the body and optional skeleton together with the scene. The existing action timeline or optional video tracking supplies the pose.
 

@@ -25,3 +25,7 @@ Build an offline editor for creators working with their own characters. First se
 ## Current experiment
 
 The browser now samples variations of eight actions from synthetic training data. Benchmark Full and Lite with the same seed on the target Windows laptop. Evaluate foot drift across seeds and record frame delivery before choosing a default quality level.
+
+## Pretrained video baseline
+
+[Wan CPU trials](WAN.md#cpu-trial-21-december-2026) exercise an independent prompt-to-video path. Next, repeat across seeds on the target laptop and compare visible action fidelity, identity and speed against the research targets. The browser's synthetic variation tests do not measure these qualities.
