@@ -57,19 +57,61 @@ function createHumanRig(T,scene,data){
     apply(i,new T.Quaternion().setFromUnitVectors(axis,target))
   }
   function position(i){return bones[i].getWorldPosition(new T.Vector3())}
-  function pose(name,H,S,arms,legs,airborne,grip){
+  // Solve the knee on the intersection of two spheres, with a forward bend.
+  const chains=[4,10].map(i=>({
+    i, offset:bind[i].clone().sub(bind[0]),
+    thigh:bind[i].distanceTo(bind[i+1]),shin:bind[i+1].distanceTo(bind[i+2])
+  }))
+  function plant(plan){
+    const root=bones[0].position
+    root.fromArray(plan.root)
+    const goals=plan.feet.map(v)
+    chains.forEach(({offset,thigh,shin},j)=>{
+      const delta=goals[j].clone().sub(root).sub(offset)
+      const rise=Math.sqrt(Math.max(0,(thigh+shin-.12)**2-delta.x**2-delta.z**2))
+      root.y=Math.min(root.y,goals[j].y+rise-offset.y)
+    })
+    bones[0].updateWorldMatrix(true,false)
+    chains.forEach(({i,offset,thigh,shin},j)=>{
+      const hip=root.clone().add(offset), foot=goals[j]
+      const dir=foot.clone().sub(hip)
+      const distance=Math.max(.001,dir.length())
+      dir.normalize()
+      const pole=new T.Vector3(0,dir.z,-dir.y).normalize()
+      const along=(thigh**2-shin**2+distance**2)/(2*distance)
+      const bend=Math.sqrt(Math.max(0,thigh**2-along**2))
+      const knee=hip.clone().addScaledVector(dir,along).addScaledVector(pole,bend)
+      aim(i,hip.toArray(),knee.toArray())
+      aim(i+1,knee.toArray(),foot.toArray())
+      const pitch=-.45*Math.min(1,(foot.y-1)/22)*(1-plan.air)
+      apply(i+2,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),pitch))
+    })
+  }
+  function pose(name,H,S,arms,legs,airborne,grip,plan){
     style(name)
     mesh.visible=true
     helper.visible=document.querySelector('#bones').checked
     bones[0].position.copy(v(H))
     bones[0].updateWorldMatrix(true,false)
-    const lean=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v(S).sub(v(H)).normalize())
-    apply(1,lean);apply(2,lean);apply(3,identity)
+    const up=new T.Vector3(0,1,0)
+    const direction=plan?new T.Vector3(0,52,plan.lean):v(S).sub(v(H))
+    const lean=new T.Quaternion().setFromUnitVectors(up,direction.normalize())
+    if(plan){
+      plant(plan)
+      grip=plan.grip
+      apply(1,identity.clone().slerp(lean,.65))
+      apply(2,lean.multiply(new T.Quaternion().setFromAxisAngle(up,plan.twist)))
+    }else{
+      apply(1,lean);apply(2,lean)
+    }
+    apply(3,identity)
     for(let j=0;j<2;j++){
       const i=4+6*j
       const [h,k,f]=legs[j], [a,b,d]=arms[j]
-      aim(i,h,k);aim(i+1,k,f)
-      apply(i+2,identity)
+      if(!plan){
+        aim(i,h,k);aim(i+1,k,f)
+        apply(i+2,identity)
+      }
       aim(i+3,a,b);aim(i+4,b,d)
       apply(i+5,bones[i+4].getWorldQuaternion(new T.Quaternion()))
     }
@@ -81,8 +123,10 @@ function createHumanRig(T,scene,data){
       bones[i].quaternion.setFromAxisAngle(axis,angle*grip)
     }
     // Ground the lower ankle while retaining intentional jump height.
-    const floor=Math.min(position(6).y,position(12).y)
-    bones[0].position.y+=1+airborne-floor
+    if(!plan){
+      const floor=Math.min(position(6).y,position(12).y)
+      bones[0].position.y+=1+airborne-floor
+    }
     bones[0].updateWorldMatrix(true,true)
     const head=position(3)
     head.y-=7

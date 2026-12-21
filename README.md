@@ -2,6 +2,12 @@
 
 **Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
 
+## Character motion
+
+![Ember runs across the courtyard, kicks, then punches](performance.gif)
+
+Open **V2.html** and try `run, kick, punch` with **Ember 3D** or **Jade 3D**. Use the **Steady** lens and a camera angle near 63° to see the footwork. Both characters travel across the stage, shift weight onto the supporting leg and prepare for jumps and strikes. The camera follows their movement. [Rig and motion details](HUMAN.md)
+
 ## Generate a take offline
 
 ![Ember waving among falling cherry petals at sunset](grove.png)
@@ -52,7 +58,7 @@ Open **index.html**, write an English scene prompt and click **Build scene**. Tr
 
 The offline parser assembles meshes from a fixed vocabulary. Choose temple, forest or city. Specify counts up to 6 pagodas, 3 gates, 32 pines, 24 towers and 12 lanterns. Use “no lanterns” to omit them. “On the left” or “on the right” shifts the group. Daylight, sunset, night, rain, snow, side view and front view are supported. Unsupported details may be ignored. Scenery-only edits keep current moves. Captured motion stays intact.
 
-The Ronin, tiled platform, railings, mountains, pagodas, gates, lamps, towers and trees have depth. Drag Camera to change the perspective. The sky and precipitation are drawn as layers. The camera tracks the character in place. Courier and Explorer use a separate 2D landscape.
+The Ronin, tiled platform, railings, mountains, pagodas, gates, lamps, towers and trees have depth. Drag Camera to change the perspective. The sky and precipitation are drawn as layers. Ronin and Armored stay centered during locomotion. Courier and Explorer use a separate 2D landscape.
 
 1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
 2. Enter `run, kick, punch, wave` and press **Play sequence**.
@@ -80,10 +86,11 @@ The offline editor combines a fixed vocabulary, optional statistical motion samp
 Only contributors running tests need Python and Playwright. Run these commands from the extracted folder with internet available for initial setup.
 
 ```sh
-python -m pip install playwright
+python -m pip install playwright numpy
 python -m playwright install chromium
 python test.py
 python test_webgl.py
+python test_performance.py
 ```
 
 The test opens the local page with browser networking disabled, checks input handling and rendering, and verifies a WebM download. Set CHROME_BIN to override the Chromium executable.

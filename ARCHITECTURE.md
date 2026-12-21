@@ -39,7 +39,7 @@ Run inference in a separate local process and import a pose file after it exits.
 
 ## Implemented model paths
 
-[Local models](MODELS.md) run in motion.py. MiniLM selects an action sequence. Pose Lite produces 2D joint samples at up to 12 Hz. Both write studio-local.html using the shared editor template. The proposed 3D pose exchange remains future work.
+[Local models](MODELS.md) run in motion.py. MiniLM selects an action sequence. Pose Lite produces projected joint samples with estimated relative depth at up to 12 Hz. Both write studio-local.html using the shared editor template. The proposed 3D pose exchange remains future work.
 
 ## Ronin 3D
 
@@ -74,3 +74,10 @@ Ember and Jade use a shared 46-bone skeleton in WebGL. See the [character guide]
 The WebGL stage creates a tiled canvas texture once. Wet, snowy and dry surfaces use different roughness, metalness and bump settings. The cherry grove uses instanced branches, canopies and drifting petals. It keeps the foreground clear by rounding the grove orientation to the nearest tree spacing as the camera rotates. Trees can shift at angle boundaries. Classic retains its original scenery.
 
 Full renders at 800 × 400. Lite renders at 560 × 280 before compositing into the same output canvas. The offline Chromium software-rendered cherry preset at time 0.47 with Ember and generated motion used 36,788 main-pass triangles in Full and 25,252 in Lite. These counts measure geometry, not frame rate. Playback limits redundant paints and retains elapsed-time timing. The browser caches up to 32 [sampled motion clips](MODELS.md#built-in-motion-generator).
+
+
+## Stage motion and tracking
+
+For Ember and Jade, performance.js maps each timeline slot to stage coordinates. It derives step anchors from sequence distances and time, so jumping to a frame requires no replay. The solver uses bind-pose limb lengths, lowers the pelvis for reach, and aims each thigh and shin through the solved knee. Arm flexion blends in angle space. The camera and ground shadow share the forward travel offset.
+
+Video poses follow a separate path. motion.py filters low-confidence samples per joint, smooths motion with speed-dependent weights, and centers depth on the hips. The browser interpolates depth for 3D and discards it for 2D. Earlier two-coordinate recordings retain the lateral depth approximation. The test_performance.py fixture uses synthetic landmarks and covers both formats. Check real tracking separately with test_models.py and a local clip.

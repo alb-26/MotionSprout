@@ -141,9 +141,11 @@ function createStage(T, onLoss) {
       target=actor
     },
     face(points,hex,lit){target[Number(lit)].push(points,hex)},
-    render(yaw,focus,wide,captured,lens,t){
+    render(yaw,focus,wide,captured,lens,t,plan){
       actor.forEach(b=>b.flush())
-      const origin=focus||[0,captured?125:wide?133:87,0]
+      const travel=plan?.travel??0
+      shade.position.z=travel
+      const origin=focus||[0,captured?125:wide?133:87,travel]
       const distance=focus?(lens==='Portrait'?139:249):captured?637:wide?616:479
       scene.fog.near=distance+30
       scene.fog.far=distance+1250

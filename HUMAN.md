@@ -9,10 +9,15 @@ Extract the complete project and open **V2.html**. Choose **Ember 3D** or **Jade
 Both designs share a body with 9,159 vertices and 18,268 triangles. The body ends at the neck. The studio attaches a stylized head and adds hair, a sash and a moving scarf. Vertex colors define the fitted clothing.
 
 - **human-data.js** holds the triangulated body, bind positions, parent indices, color regions and up to four bone influences per vertex.
-- **skeleton.js** builds a Three.js SkinnedMesh with 46 bones. It normalizes weights, rotates the spine and limbs toward the timeline pose and curls 30 finger joints using one grip control. The lower ankle determines ground height, with an offset for jumps.
+- **performance.js** sets foot targets, body weight shifts and the timing of windup and recovery for timeline actions. Both Classic and Generate motion pass through this step on Ember and Jade.
+- **skeleton.js** builds a Three.js SkinnedMesh with 46 bones. It normalizes weights, rotates the spine and limbs toward the timeline pose and curls 30 finger joints using one grip control. For timeline actions a two-bone inverse kinematics solver bends each knee toward its foot target. For imported video the lower ankle determines ground height, with an offset for jumps.
 - **engine.js** renders the body and optional skeleton together with the scene. The existing action timeline or optional video tracking supplies the pose.
 
 The rig needs WebGL. Classic falls back to Ronin. Single-camera tracking estimates depth and does not track individual fingers. Feet can slide and clothing can intersect the body during extreme poses. There is no external rig importer or facial capture.
+
+## How to check footwork
+
+Choose **Steady**, turn the camera to the side and enable **Rig**. A supporting ankle should stay in the same place relative to the tiles as the camera follows the body. Walk and run share up to 280 stage units of forward travel per sequence. Long sequences use shorter travel per action. The character closes the trailing foot at each clip boundary. Captured video follows its own joint directions and has no automatic foot locking.
 
 ## Source and license
 

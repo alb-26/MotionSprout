@@ -92,7 +92,6 @@ def match(text):
 def capture(filename):
     import cv2
     import mediapipe as mp
-    import numpy as np
     from mediapipe.tasks.python import vision
 
     video = cv2.VideoCapture(str(Path(filename).resolve()))
@@ -122,25 +121,53 @@ def capture(filename):
                                data=cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
                 poses = model.detect_for_video(rgb, round(i * 1000 / rate)).pose_landmarks
                 if poses:
-                    frames.append([[poses[0][j].x*w, poses[0][j].y*h]
-                                   for j in (11,12,13,14,15,16,23,24,25,26,27,28)])
+                    # MediaPipe normalized depth grows away from the camera.
+                    joints = [poses[0][j] for j in (11,12,13,14,15,16,23,24,25,26,27,28)]
+                    frames.append([[p.x*w, p.y*h, -p.z*w,
+                                    p.visibility if p.visibility is not None else 1.]
+                                   for p in joints])
                 else:
                     frames.append(None)
     finally:
         video.release()
+    return filter_capture(frames, min(rate, 12))
+
+
+def filter_capture(frames, fps):
+    """Repair each landmark independently before smoothing and framing the take."""
+    import numpy as np
+
     good = [i for i, f in enumerate(frames) if f is not None]
     if len(good) < max(2, len(frames) / 2):
         raise SystemExit("Too few detections. Try a well-lit, full-body video.")
-    data = np.array([frames[i] for i in good]).reshape(len(good), -1)
-    # Fill tracking gaps, then smooth each coordinate with a three-sample filter.
-    xy = np.array([np.interp(range(len(frames)), good, col) for col in data.T])
-    xy = xy.T.reshape(-1, 12, 2)
-    xy[1:-1] = (xy[:-2] + 2*xy[1:-1] + xy[2:]) / 4
+    samples = np.asarray([frames[i] for i in good], dtype=float)
+    poses = np.empty((len(frames), 12, 3))
+    for joint in range(12):
+        xyz = samples[:, joint, :3]
+        finite = np.isfinite(xyz).all(axis=1)
+        reliable = finite & (samples[:, joint, 3] >= .45)
+        if reliable.sum() < 2:
+            reliable = finite
+        if reliable.sum() < 2:
+            raise SystemExit("A joint could not be tracked. Keep the full body visible.")
+        for axis in range(3):
+            poses[:, joint, axis] = np.interp(
+                np.arange(len(frames)), np.asarray(good)[reliable], xyz[reliable, axis])
+    # Preserve rapid strikes while suppressing small detection jitter.
+    original = poses.copy()
+    speed = np.linalg.norm(original[2:]-original[:-2], axis=2, keepdims=True)
+    torso = np.linalg.norm(original[:, :2]-original[:, 6:8], axis=2)
+    weight = .29/(1+speed/max(1, np.median(torso)*.45))
+    poses[1:-1] += weight*(original[:-2]+original[2:]-2*original[1:-1])
+    xy = poses[:, :, :2]
     lo, hi = xy.min(axis=(0, 1)), xy.max(axis=(0, 1))
     scale = min(700/max(1, hi[0]-lo[0]), 240/max(1, hi[1]-lo[1]))
-    xy = (xy - [(lo[0]+hi[0])/2, hi[1]]) * scale + [400, 320]
+    poses[:, :, :2] = (xy - [(lo[0]+hi[0])/2, hi[1]]) * scale + [400, 320]
+    depth = poses[:, :, 2]
+    depth -= depth[:, 6:8].mean(axis=1, keepdims=True)
+    poses[:, :, 2] = np.clip(depth*scale, -135, 135)
     print(f"Detected {len(good)}/{len(frames)} samples")
-    return {"fps": min(rate, 12), "poses": xy.round(2).tolist()}
+    return {"fps": fps, "poses": poses.round(2).tolist()}
 
 
 def main():

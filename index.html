@@ -74,6 +74,7 @@ textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445
 </form></main>
 <script src="vendor/three.min.js"></script>
 <script src="human-data.js"></script>
+<script src="performance.js"></script>
 <script src="skeleton.js"></script>
 <script src="environment.js"></script>
 <script src="motion-data.js"></script>
@@ -618,7 +619,7 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
 
   const skinned=backend&&usesRig()
   const unmasked=skinned||$('#skin').value==='Ronin 3D'
-  let fitted=null
+  let fitted=null,plan3D=null
   const lens=$('#shot').value
   const close=lens==='Portrait'||lens==='Bust'
   let focus=null
@@ -774,10 +775,10 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     if(amount>0)for(let j=0;j<3;j++)pixels.data[k*4+j]*=1-.86*amount
   }
 
-  const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],side*.18]:[side,320-p[1],p[0]-hip[0]]
+  const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],p[2]??side*.18]:[side,320-p[1],p[0]-hip[0]]
   const H=point(hip), S=point(shoulder)
   const arms3=[],legs3=[]
-  const ready=captured?0:1-Math.sin(t*pi)**2
+  const ready=captured||skinned?0:1-Math.sin(t*pi)**2
   const breath=ready*(5+1.7*Math.cos(t*pi*3))
   H[1]-=breath;S[1]-=breath;S[2]+=ready*6
   if(close)focus=add(S,[0,lens==='Portrait'?16:-9,0])
@@ -840,7 +841,8 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
       const lift=Math.max(0,320-Math.max(legs[0][2][1],legs[1][2][1]))
       const move=sequence[Math.min(Math.floor(t),sequence.length-1)]
       const grip=captured?.24:1-(move==='wave'?1:move==='idle'?.72:.12)*Math.sin(t*Math.PI)**2
-      fitted=backend.pose($('#skin').value,H,S,arms3,legs3,lift,grip)
+      if(!captured&&sequence.length)plan3D=performancePose(sequence,t,H,S,arms3,legs3)
+      fitted=backend.pose($('#skin').value,H,S,arms3,legs3,lift,grip,plan3D)
       const N=fitted.neck
       if(close)focus=add(N,[0,lens==='Portrait'?16:-9,0])
       const ember=$('#skin').value==='Ember 3D'
@@ -902,7 +904,7 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   }
   tube(head(0,28,19),head(0,39,15),4,.1,red,5)
   }
-  if(backend)backend.render(yaw,focus,wide,captured,lens,t)
+  if(backend)backend.render(yaw,focus,wide,captured,lens,t,plan3D)
   else {edges();c.putImageData(pixels,0,0)}
   if(world.snow||world.rain)for(let j=0;j<130;j++){
     const x=(j*139+t*64)%800,y=(j*113+t*(world.rain?650:83))%400
@@ -990,6 +992,7 @@ function drawCapture(t){
   const pos=Math.min(t*poses.length,poses.length-1)
   const n=Math.floor(pos), f=pos-n
   const pts=poses[n].map((p,j)=>p.map((v,k)=>v+(poses[Math.min(n+1,poses.length-1)][j][k]-v)*f))
+  if(!is3D())for(const p of pts)p.length=2
   const mid=(a,b)=>pts[a].map((v,k)=>(v+pts[b][k])/2)
   const [x,y]=mid(0,1), hip=mid(6,7)
   if(!is3D())c.drawImage(backdrop,0,0)
@@ -997,7 +1000,7 @@ function drawCapture(t){
   if($('#skin').value!=='Explorer'){
     const order=is3D()&&poses[0][0][0]>poses[0][1][0]?[1,0]:[0,1]
     const limbs=start=>order.map(j=>[pts[start+j],pts[start+j+2],pts[start+j+4]])
-    if(is3D())return ronin([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps,true)
+    if(is3D())return ronin(mid(0,1),hip,limbs(6),limbs(0),t*poses.length/modelData.fps,true)
     return courier([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps)
   }
   for(const j of [0,1]){
