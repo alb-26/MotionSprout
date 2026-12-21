@@ -2,6 +2,15 @@
 
 **Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
 
+## Generate a take offline
+
+![Ember waving among falling cherry petals at sunset](grove.png)
+
+1. Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) and open **V2.html**.
+2. Choose **Cherry grove** or type `A fighter jumps then kicks in a cherry blossom grove at sunset with a gate and six lanterns` and click **Build scene**.
+3. Set **3D motion** to **Generate** and play. **New take** changes the seed. Keep the seed and sequence to repeat a take. [How the local model works](MODELS.md#built-in-motion-generator)
+4. Try **Lite** on older integrated graphics. It renders the 3D scene at 560 × 280, simplifies blossoms and removes shadow maps and surface bumps. The final canvas and WebM remain 800 × 400.
+
 ## Skeletal animation
 
 ![Ember punching, Jade kicking and the running rig](rig.gif)
@@ -23,7 +32,7 @@ Extract the [project ZIP](https://github.com/alb-26/MotionSprout/archive/refs/he
 ![WebGL studio with the animated fighter in a sunset courtyard](webgl.png)
 
 - Select **WebGL · V2** in the renderer menu of any 3D project, including a newly generated studio-local.html from the optional Python tools.
-- Try the temple, forest and city presets. Switch between Bust, Portrait and Cinema, rotate the camera, and export WebM.
+- Try the temple, snow forest, cherry grove and rainy city presets. Switch between Bust, Portrait and Cinema, rotate the camera, and export WebM.
 - **CPU · Classic** remains the default in index.html. Opening V2.html requests WebGL and falls back to Classic when unavailable. The two 2D characters always use Canvas.
 - WebGL can use integrated graphics when available. It may use software rendering, depending on your browser and driver. Compare both renderers on the same shot before choosing one.
 
@@ -39,7 +48,7 @@ Ember and Jade share one skinned body. If WebGL is unavailable the studio switch
 
 For a close look, enter `Portrait of a warrior standing in a temple at night. Front view.` Choose **Bust** for a wider composition or **Cinema** for full-body motion. **Steady** removes the camera push on strikes. Drag Camera to inspect the profile. Changing the lens affects the exported video.
 
-Open **index.html**, write an English scene prompt and click **Build scene**. Try “In a snowy forest at night with 18 pines and 6 lanterns, a warrior walks then jumps. Side view.” The three preset buttons provide editable examples. Read the scene summary and action timeline to see what was recognized.
+Open **index.html**, write an English scene prompt and click **Build scene**. Try “In a snowy forest at night with 18 pines and 6 lanterns, a warrior walks then jumps. Side view.” The four preset buttons provide editable examples. Read the scene summary and action timeline to see what was recognized.
 
 The offline parser assembles meshes from a fixed vocabulary. Choose temple, forest or city. Specify counts up to 6 pagodas, 3 gates, 32 pines, 24 towers and 12 lanterns. Use “no lanterns” to omit them. “On the left” or “on the right” shifts the group. Daylight, sunset, night, rain, snow, side view and front view are supported. Unsupported details may be ignored. Scenery-only edits keep current moves. Captured motion stays intact.
 
@@ -62,7 +71,7 @@ Choose one to eight actions separated by commas or **then**. At 1× each lasts 1
 
 ## What runs today
 
-The standalone HTML editor uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
+The offline editor combines a fixed vocabulary, optional statistical motion sampling, Canvas 2D and a bundled WebGL renderer. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
 
 **Verification.** In offline headless Chromium on Linux, the four-action example produced 141 of 144 target frames at 800 × 400 in one run. The GIF above samples three scenes separately. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
 

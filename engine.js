@@ -9,6 +9,8 @@ function createStage(T, onLoss) {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(29,2,5,3400)
+  const environment=createEnvironment(T,scene)
+  let lite=false
   const key=new T.DirectionalLight(0xffe5c0,2.05)
   key.position.set(-195,335,180)
   key.target.position.set(0,75,0)
@@ -117,6 +119,14 @@ function createStage(T, onLoss) {
       if(layout===id)return false
       lamps=0
       for(const lamp of lanterns)lamp.visible=false
+      const low=$('#quality').value==='lite'
+      if(low!==lite){
+        lite=low
+        renderer.setSize(lite?560:800,lite?280:400,false)
+        renderer.shadowMap.enabled=!lite
+        key.castShadow=!lite
+      }
+      environment.layout(world,lite,yaw)
       layout=id;target=stage
       stage.forEach(b=>b.reset())
       return true
@@ -141,8 +151,9 @@ function createStage(T, onLoss) {
       camera.position.set(origin[0]-distance*Math.sin(angle),origin[1]+(focus?2:45),origin[2]+distance*Math.cos(angle))
       camera.lookAt(...origin)
       shade.material.opacity=.48*Math.max(0,1-(t>=0&&!captured&&sequence[Math.floor(t)]==='jump'?Math.sin(t*Math.PI)**2*.86:0))
+      environment.animate(t)
       renderer.render(scene,camera)
-      c.drawImage(renderer.domElement,0,0)
+      c.drawImage(renderer.domElement,0,0,800,400)
       const vignette=c.createRadialGradient(400,182,110,400,200,465)
       vignette.addColorStop(0,'#100b2400')
       vignette.addColorStop(1,'#080821aa')

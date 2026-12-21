@@ -68,3 +68,9 @@ The offline WebGL smoke test exercises Chromium software rendering, export and d
 ## Skinned characters
 
 Ember and Jade use a shared 46-bone skeleton in WebGL. See the [character guide](HUMAN.md) for skinning, input limits and mesh provenance.
+
+## Environment and motion updates
+
+The WebGL stage creates a tiled canvas texture once. Wet, snowy and dry surfaces use different roughness, metalness and bump settings. The cherry grove uses instanced branches, canopies and drifting petals. It keeps the foreground clear by rounding the grove orientation to the nearest tree spacing as the camera rotates. Trees can shift at angle boundaries. Classic retains its original scenery.
+
+Full renders at 800 × 400. Lite renders at 560 × 280 before compositing into the same output canvas. The offline Chromium software-rendered cherry preset at time 0.47 with Ember and generated motion used 36,788 main-pass triangles in Full and 25,252 in Lite. These counts measure geometry, not frame rate. Playback limits redundant paints and retains elapsed-time timing. The browser caches up to 32 [sampled motion clips](MODELS.md#built-in-motion-generator).

@@ -34,9 +34,39 @@ with sync_playwright() as p, TemporaryDirectory() as temp:
         page.check("#bones")
         assert page.evaluate("backend.rig.helper.visible")
         page.uncheck("#bones")
-    for index in range(3):
+    for index in range(4):
         page.locator("#presets button").nth(index).click()
         assert page.evaluate("backend.renderer.info.render.triangles > 1000")
+    page.select_option("#motion", "sample")
+    assert page.evaluate("""() => Object.keys(motionModels).every(action=>{
+        const clip=generateClip(action,42)
+        return clip.length===363 && clip.every(Number.isFinite)
+          && clip.join()===generateClip(action,42).join()
+          && clip.join()!==generateClip(action,43).join()
+    })""")
+    page.fill("#cmd", "walk,run,jump,duck,wave,idle,kick,punch")
+    matrices = """() => {
+      const skeleton=backend.rig.mesh.skeleton
+      return sequence.map((_,i)=>{
+        show(i+.39)
+        skeleton.update()
+        if(!skeleton.boneMatrices.every(Number.isFinite))throw Error('invalid pose')
+        return skeleton.boneMatrices.join()
+      })
+    }"""
+    first = page.evaluate(matrices)
+    page.click("#reroll")
+    assert all(a!=b for a,b in zip(first,page.evaluate(matrices)))
+    page.fill('#seed','42')
+    page.locator('#seed').blur()
+    assert first==page.evaluate(matrices)
+    for quality,width in [('lite',560),('full',800),('lite',560)]:
+        page.select_option('#quality',quality)
+        assert page.evaluate("backend.renderer.domElement.width")==width
+        assert page.evaluate("backend.renderer.shadowMap.enabled")== (width==800)
+        assert page.evaluate("backend.renderer.getContext().getError()")==0
+    page.select_option('#skin','Courier')
+    assert page.is_disabled('#motion')
     for name in ["Armored 3D", "Ronin 3D"]:
         page.select_option("#skin", name)
         for lens in ["Portrait", "Bust", "Cinema"]:

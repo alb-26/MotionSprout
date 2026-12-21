@@ -21,3 +21,7 @@ Build an offline editor for creators working with their own characters. First se
 ## CPU baseline update
 
 [Two pretrained models](MODELS.md) now cover action selection and video tracking. Stage 3 still requires evaluation of generative motion on target hardware.
+
+## Current experiment
+
+The browser now samples variations of eight actions from synthetic training data. Benchmark Full and Lite with the same seed on the target Windows laptop. Evaluate foot drift across seeds and record frame delivery before choosing a default quality level.
