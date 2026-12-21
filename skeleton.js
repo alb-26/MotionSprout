@@ -18,6 +18,16 @@ function createHumanRig(T,scene,data){
   const colors=new T.Float32BufferAttribute(new Float32Array(data.zones.length*3),3)
   geo.setAttribute('color',colors)
   geo.computeVertexNormals()
+  // Ease the trousers and boot silhouettes away from the original skin.
+  const {position:pos,normal}=geo.attributes
+  data.zones.forEach((zone,i)=>{
+    const y=pos.getY(i)
+    if(zone===0||zone===4){
+      const amount=zone===0?1.75+.6*Math.sin(.7*y+pos.getX(i)*.2):.92
+      pos.setXYZ(i,pos.getX(i)+normal.getX(i)*amount,y,pos.getZ(i)+normal.getZ(i)*amount)
+    }
+  })
+  geo.computeVertexNormals()
   const mesh=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({
     vertexColors:true,roughness:.84,side:T.DoubleSide
   }))
@@ -28,6 +38,7 @@ function createHumanRig(T,scene,data){
   mesh.updateMatrixWorld(true)
   mesh.bind(new T.Skeleton(bones))
   mesh.normalizeSkinWeights()
+  const portrait=buildCharacter(T,mesh,bones)
   const helper=new T.SkeletonHelper(mesh)
   helper.material.depthTest=false
   helper.renderOrder=100
@@ -87,7 +98,8 @@ function createHumanRig(T,scene,data){
       apply(i+2,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),pitch))
     })
   }
-  function pose(name,H,S,arms,legs,airborne,grip,plan){
+  function pose(name,H,S,arms,legs,airborne,grip,plan,t,yaw){
+    portrait(name==='Jade 3D',t,-yaw*.24,plan?.action)
     style(name)
     mesh.visible=true
     helper.visible=document.querySelector('#bones').checked
@@ -113,13 +125,15 @@ function createHumanRig(T,scene,data){
         apply(i+2,identity)
       }
       aim(i+3,a,b);aim(i+4,b,d)
-      apply(i+5,bones[i+4].getWorldQuaternion(new T.Quaternion()))
+      const palm=bind[j?37:22].clone().sub(bind[i+5]).normalize()
+      const wrist=v(d).sub(v(b)).normalize()
+      apply(i+5,new T.Quaternion().setFromUnitVectors(palm,wrist))
     }
     // Flexion axes are mirrored across the two palms in bind space.
     for(let i=16;i<bones.length;i++){
       const left=i>=31, thumb=(i-16)%15<3
-      const axis=new T.Vector3(thumb?.35:0,left?-.62:.62,left?-.78:.78).normalize()
-      const angle=thumb?.4:[1.17,1.39,.83][(i-16)%3]
+      const axis=new T.Vector3(thumb?.95:.22,left?-.62:.62,left?-.78:.78).normalize()
+      const angle=(thumb?[.66,.82,.65]:[1.47,1.58,1.06])[(i-16)%3]
       bones[i].quaternion.setFromAxisAngle(axis,angle*grip)
     }
     // Ground the lower ankle while retaining intentional jump height.

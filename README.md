@@ -2,6 +2,12 @@
 
 **Type a sequence of actions, preview a character, and save the clip offline.** MotionSprout explores how much animation an older laptop can produce without a dedicated GPU, a server, or paid inference.
 
+## Updated character models
+
+![Earlier render on the left and new character on the right](character-review.jpg)
+
+The left column shows the earlier models. The right shows the new Ember and Jade. Open **V2.html** and choose **Portrait** for facial details or **Bust** for the coat and hands. Try `idle, wave, punch` to compare expressions. The two designs share the same anatomy and rig. The Classic renderer keeps the earlier Ronin and Armored designs.
+
 ## Character motion
 
 ![Ember runs across the courtyard, kicks, then punches](performance.gif)

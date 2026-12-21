@@ -74,7 +74,7 @@ function performancePose(moves,t,H,S,arms,legs){
     for(const [target,lower] of [[b,false],[d,true]]){
       const parent=lower?b:a
       const reach=lower?23:26
-      const rest=[sign*(lower?-2:4),-reach,lower?8:1]
+      const rest=[sign*(lower?1:6),-reach,lower?5:-1]
       const block=lower?[-sign*8,17,17]:[sign*6,-19,13]
       const base=rest.map((v,k)=>mix(v,block[k],prepare))
       const desired=[]
@@ -99,6 +99,6 @@ function performancePose(moves,t,H,S,arms,legs){
       target[2]=parent[2]+radius*Math.sin(arc)
     }
   }
-  return {root:[shift,height,z],feet,twist,lean,travel:z,air,
+  return {action:move,root:[shift,height,z],feet,twist,lean,travel:z,air,
     grip: .18+active*(punch||kick?.82:move==='wave'?-.18:run?.54:.12)}
 }

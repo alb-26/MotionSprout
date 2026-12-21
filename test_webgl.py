@@ -17,6 +17,26 @@ with sync_playwright() as p, TemporaryDirectory() as temp:
     assert page.input_value("#skin") == "Ember 3D"
     assert page.evaluate("backend.rig.mesh.skeleton.bones.length") == 46
     assert page.evaluate("backend.rig.mesh.geometry.index.count") == 18268*3
+    # The costume must use the same 46 bones, and switching takes must
+    # restore the matching expression without recreating the face.
+    assert page.evaluate("""() => {
+      const body=backend.rig.mesh
+      const garments=body.children.filter(child=>child.isSkinnedMesh)
+      if(garments.length<4||!garments.every(g=>g.skeleton===body.skeleton))return false
+      const head=body.skeleton.bones[3].children.find(c=>c.isGroup)
+      const face=head.children.find(c=>c.material?.map)
+      if(!face||face.geometry.index.count<10000)return false
+      const expression=(action,phase)=>{
+        sequence=[action]
+        show(phase)
+        return face.material.map
+      }
+      const rest=expression('idle',0)
+      const smile=expression('wave',.5)
+      const effort=expression('punch',.5)
+      const closed=expression('idle',.78)
+      return new Set([rest,smile,effort,closed]).size===4 && expression('idle',0)===rest
+    }""")
     for name in ["Jade 3D", "Ember 3D"]:
         page.select_option("#skin", name)
         page.fill("#cmd", "walk,run,jump,duck,wave,idle,kick,punch")

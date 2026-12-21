@@ -75,6 +75,7 @@ textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445
 <script src="vendor/three.min.js"></script>
 <script src="human-data.js"></script>
 <script src="performance.js"></script>
+<script src="character.js"></script>
 <script src="skeleton.js"></script>
 <script src="environment.js"></script>
 <script src="motion-data.js"></script>
@@ -842,27 +843,15 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
       const move=sequence[Math.min(Math.floor(t),sequence.length-1)]
       const grip=captured?.24:1-(move==='wave'?1:move==='idle'?.72:.12)*Math.sin(t*Math.PI)**2
       if(!captured&&sequence.length)plan3D=performancePose(sequence,t,H,S,arms3,legs3)
-      fitted=backend.pose($('#skin').value,H,S,arms3,legs3,lift,grip,plan3D)
+      fitted=backend.pose($('#skin').value,H,S,arms3,legs3,lift,grip,plan3D,t,yaw)
       const N=fitted.neck
       if(close)focus=add(N,[0,lens==='Portrait'?16:-9,0])
       const ember=$('#skin').value==='Ember 3D'
-      const accent=ember?0xffbe53:0x89f7ed
-      tube(add(N,[0,1,0]),add(N,[0,15,3]),5.6,5.2,0xffbe92,16)
-      const belt=add(fitted.waist,[0,-7,2])
-      const sash=(y,x,z)=>add(belt,[x,y,z])
-      for(let j=0;j<20;j++){
-        const edge=(k,h)=>sash(h,14.8*Math.cos(k*pi/10),12*Math.sin(k*pi/10))
-        face([edge(j,-4),edge(j+1,-4),edge(j+1,3),edge(j,3)],ember?0x251932:0x19283f)
-        face([edge(j,3),edge(j+1,3),edge(j+1,4),edge(j,4)],accent)
-      }
-      tube(sash(0,0,12),sash(0,0,14),4,3,accent,4)
-      tube(add(N,[0,-3,0]),add(N,[0,6,0]),10,7,ember?0x551827:0x103943,16)
-      tube(add(N,[0,4,0]),add(N,[0,5,0]),7.6,7.4,accent,16)
+      tube(add(N,[0,1,0]),add(N,[0,14,3]),5.3,4.68,0xffbe92,16)
       for(const side of [-1,1]){
-        const ribbon=(i,w)=>add(N,[side*(6+i*1.7)+Math.sin(t*5+i*.4)*4,w-i+i*Math.sin(t*4-i*.44),-5-i*7])
+        const ribbon=(i,w)=>add(N,[side*(6+i*1.7)+Math.sin(t*5+i*.4)*4,w+4-i+i*Math.sin(t*4-i*.44),-5-i*7])
         for(let i=0;i<9;i++)face([ribbon(i,0),ribbon(i,5),ribbon(i+1,5),ribbon(i+1,0)],ember?0xe5373d:0x26ccb0)
       }
-      humanHead(N,t,(points,color,lit)=>face(points,!ember&&[0x20203b,0x353957].includes(color)?0x7395ac:color,lit),tube,yaw)
     }else{
       humanBody(H,S,arms3,legs3,t,face,tube)
       humanHead(S,t,face,tube,yaw)

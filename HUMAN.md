@@ -6,7 +6,12 @@ Extract the complete project and open **V2.html**. Choose **Ember 3D** or **Jade
 
 ## How it works
 
-Both designs share a body with 9,159 vertices and 18,268 triangles. The body ends at the neck. The studio attaches a stylized head and adds hair, a sash and a moving scarf. Vertex colors define the fitted clothing.
+Both designs share a body with 9,159 vertices and 18,268 triangles. The vertex and triangle counts cover the base body through the neck. The head, hair, layered clothing and accessories add geometry.
+
+![Previous and current versions of Ember and Jade, left to right](character-review.jpg)
+
+- **character.js** sculpts a head from curved cross sections. The face has modeled eye sockets, nose, lips and jaw, with drawn eyes and brows on a texture. Swept strands form the hair. The head follows the neck. A crossed coat, sleeves, bracers, shin guards, belt and scarf collar share the body skeleton.
+- A wave triggers a smile. Punches, kicks and running trigger an effort expression. The renderer switches among cached textures for these expressions and blinks. This is a small authored set with no lip sync or expression recognition. The coat follows the skeleton and the scarf tails follow time. There is no cloth simulation.
 
 - **human-data.js** holds the triangulated body, bind positions, parent indices, color regions and up to four bone influences per vertex.
 - **performance.js** sets foot targets, body weight shifts and the timing of windup and recovery for timeline actions. Both Classic and Generate motion pass through this step on Ember and Jade.
