@@ -6,27 +6,28 @@
 
 ### Example export
 
-![A tiny explorer walks across a mountain ridge, jumps, ducks and waves](preview.gif)
+![A courier runs, kicks, punches and waves](preview.gif)
 
 [Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 
 ## Two optional pretrained CPU models
 
-[Windows setup and model guide](MODELS.md) · Run **setup.cmd** once, then open **studio.cmd** for English prompts or drop a video onto it to animate the explorer. MiniLM matches existing actions. MediaPipe follows a performer. Both operate locally after setup.
+[Windows setup and model guide](MODELS.md) · Run **setup.cmd** once, then open **studio.cmd** for English prompts or drop a video onto it to animate either character. MiniLM matches existing actions. MediaPipe follows a performer. Both operate locally after setup.
 
 ## Make a six-second clip
 
 1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
-2. Enter `walk, jump, duck, wave` and press **Play sequence**.
+2. Enter `run, kick, punch, wave` and press **Play sequence**.
 3. Select **Save WebM**. Keep the tab visible while it replays and downloads the silent video. If the button is missing, the browser lacks the required recording support.
 
 Use **Clear** to start fresh, then tap moves to build a clip. Drag the timeline to inspect a pose or click any segment to jump to its start. Play resumes from the cursor. Export always records the full sequence without the controls.
 
-Choose one to eight actions separated by commas or **then**. Each lasts 1.5 seconds. Try `idle then run then jump` to see how the character runs into a leap.
+Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
 
 | Actions | Motion |
 | --- | --- |
 | walk, run | Travel across the scene at two speeds |
+| kick, punch | Extend a front kick or straight punch |
 | jump, duck | Lift or lower the body |
 | idle, wave | Breathe or raise a hand |
 
@@ -56,4 +57,4 @@ Open an issue with your CPU, RAM, OS, browser version, command sequence and obse
 
 ## Where this is going
 
-MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers one procedural character. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.
+MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers two selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.

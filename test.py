@@ -11,11 +11,17 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(Path("index.html").resolve().as_uri())
     assert page.evaluate("parse('Jump then RUN')") == ["jump", "run"]
+    assert page.evaluate("parse('run, then kick and then punch')") == ['run','kick','punch']
+    page.select_option("#speed", "2")
+    assert page.inner_text("time").endswith("3.00 s")
+    page.select_option("#skin", "Explorer")
+    page.select_option("#speed", "1")
+    page.select_option("#skin", "Courier")
     for invalid in ("", "fly", "run," * 8 + "run"):
         page.fill("input", invalid)
         page.click("#play")
         assert "Use" in page.inner_text("output")
-    for move in "walk run duck idle jump wave".split():
+    for move in "walk run duck idle jump wave kick punch".split():
         assert page.evaluate("""m => {
             draw([m],0)
             const before=canvas.toDataURL()

@@ -43,6 +43,8 @@ ACTIONS = {
     "wave": "wave a hand to say hello or goodbye",
     "duck": "crouch down low to dodge an obstacle",
     "jump": "jump into the air and land",
+    "kick": "kick forward with one leg",
+    "punch": "throw a straight punch with one fist",
     "idle": "stand still and wait without moving",
 }
 
@@ -52,9 +54,11 @@ def match(text):
     import onnxruntime as ort
     from tokenizers import Tokenizer
 
-    parts = re.split(r",|\bthen\b", text.lower())
+    parts = re.split(r",\s*(?:then\b)?|\b(?:and\s+)?then\b", text.lower())
     if len(parts) > 8 or not all(s.strip() for s in parts):
         raise SystemExit("Enter 1–8 actions separated by commas or then.")
+    if any(re.search(r"\b(?:not|never|without|don't|avoid)\b", s) for s in parts):
+        raise SystemExit("Describe the actions to perform without negation.")
     tok = Tokenizer.from_file(asset("tokenizer.json"))
     tok.no_padding()
     tok.enable_truncation(max_length=64)

@@ -8,8 +8,15 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 from motion import match
 
-names = "walk run jump wave duck idle".split()
+names = "walk run jump wave duck idle kick punch".split()
 assert match(", ".join(names))["moves"] == names
+assert match("run, then kick and then punch")["moves"] == ["run","kick","punch"]
+try:
+    match("do not punch")
+except SystemExit as exc:
+    assert "negation" in str(exc)
+else:
+    raise AssertionError("Negation must not trigger a punch")
 with sync_playwright() as p, TemporaryDirectory() as tmp:
     browser = p.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
     page = browser.new_page(offline=True)

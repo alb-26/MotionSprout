@@ -8,7 +8,7 @@ Test whether a pretrained motion model can expand the range of recognizable acti
 
 ## Hypothesis and comparison
 
-A model that predicts joints can support actions outside the six-command vocabulary while leaving the renderer unchanged. The principal risks are memory pressure, slow CPU inference, unfamiliar joint layouts and sliding feet.
+A model that predicts joints can support actions outside the eight-command vocabulary while leaving the renderer unchanged. The principal risks are memory pressure, slow CPU inference, unfamiliar joint layouts and sliding feet.
 
 Use the current procedural demo as a control. Investigate [MoMask](https://github.com/EricGuo5513/momask-codes) as a candidate because its authors describe CPU execution and BVH export. CPU support alone does not establish performance on this machine. Review the [paper](https://arxiv.org/abs/2312.00063), source, weight, body model and dataset terms separately before integration. Record versions, checksums and redistribution rights. Exclude any component requiring payment or incompatible with the intended use.
 
@@ -34,4 +34,4 @@ Record one row per trial with hardware, revision, backend, action, seed, cold or
 
 Can an artist reuse the same original character across three cuts without redrawing the entire sequence? After the CPU experiment, test a walk into frame, a close-up reaction and a jump landing. Keep one layered character design, palette and rig across shots. Compare full-rate playback with poses held for two frames at 24 fps. Keep camera movement independent of pose timing.
 
-Measure editing time, manual pose corrections, visible layer gaps and silhouette changes at each cut. Ask reviewers to identify the action and flag changes in costume or face. Publish the original test assets, timing data and failure cases. This study is planned. The current demo renders one procedural explorer.
+Measure editing time, manual pose corrections, visible layer gaps and silhouette changes at each cut. Ask reviewers to identify the action and flag changes in costume or face. Publish the original test assets, timing data and failure cases. This study is planned. The current demo renders two selectable characters.
