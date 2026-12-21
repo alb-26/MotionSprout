@@ -4,7 +4,7 @@
 
 ![MotionSprout studio with move buttons and a scrub timeline](studio.png)
 
-### Scene sampler · three prompts and camera angles
+### Scene sampler · three settings and four shots
 
 ![Temple, snowy forest and rainy city](preview.gif)
 
@@ -16,7 +16,9 @@
 
 ## Make a six-second clip
 
-**Ronin 3D** uses a raised guard, layered armor and moving scarf. The Cinema lens pushes closer on strikes. Choose Steady for a fixed frame. Both modes include the lighting and weather in exports.
+**Ronin 3D** is an original unmasked fighter with amber eyes, layered hair and a split coat. Choose **Armored 3D** for the earlier helmeted design. Both share the same action timeline.
+
+For a close look, enter `Portrait of a warrior standing in a temple at night. Front view.` Choose **Bust** for a wider composition or **Cinema** for full-body motion. **Steady** removes the camera push on strikes. Drag Camera to inspect the profile. Changing the lens affects the exported video.
 
 Open **index.html**, write an English scene prompt and click **Build scene**. Try “In a snowy forest at night with 18 pines and 6 lanterns, a warrior walks then jumps. Side view.” The three preset buttons provide editable examples. Read the scene summary and action timeline to see what was recognized.
 
@@ -30,7 +32,7 @@ The Ronin, tiled platform, railings, mountains, pagodas, gates, lamps, towers an
 
 Use **Clear** to start fresh, then tap moves to build a clip. Drag the timeline to inspect a pose or click any segment to jump to its start. Play resumes from the cursor. Export always records the full sequence without the controls.
 
-Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Ronin 3D, Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
+Choose one to eight actions separated by commas or **then**. At 1× each lasts 1.5 seconds. Select Ronin 3D, Armored 3D, Courier or Explorer, then choose 0.5×, 1×, 1.5× or 2× for playback and export. Changing either setting pauses the timeline. Try `idle then run then jump` to see how the character runs into a leap.
 
 | Actions | Motion |
 | --- | --- |
@@ -43,7 +45,7 @@ Choose one to eight actions separated by commas or **then**. At 1× each lasts 1
 
 The standalone HTML editor uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
 
-**Verification.** In offline headless Chromium on Linux, the four-action example produced 144 decodable frames at 800 × 400 in one standalone test. The GIF above samples three scenes separately. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
+**Verification.** In offline headless Chromium on Linux, the four-action example produced 141 of 144 target frames at 800 × 400 in one run. The GIF above samples three scenes separately. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
 
 ## Reproduce the smoke test
 
@@ -65,4 +67,4 @@ Open an issue with your CPU, RAM, OS, browser version, command sequence and obse
 
 ## Where this is going
 
-MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers three selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.
+MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers four selectable characters. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.

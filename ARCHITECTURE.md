@@ -50,3 +50,7 @@ Manual poses use the original side-view joint angles with lateral offsets. Impor
 ## Ronin lighting and framing
 
 The renderer softens the environment, layers atmosphere and reflected lantern highlights over it, and caches the result. Character outlines compare neighboring depth values against that cached surface. Lighting, particles and strike accents are stylized screen-space effects. Cinema crops the rendered frame for a timed push-in. Steady skips that crop. The camera slider still changes the 3D projection in both modes.
+
+## Human character
+
+Ronin 3D and Armored 3D share a motion timeline. The unmasked rig attaches the neck and head to the shoulder midpoint. Elliptical mesh sections define the torso and limbs. The split coat and head movement follow the playback clock, so scrubbing repeats the same pose. Portrait and Bust project character vertices around a moving shoulder target while the background stays cached. The face uses authored geometry and timed blinks. It does not infer identity or expression from a reference.

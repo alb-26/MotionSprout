@@ -22,6 +22,16 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
     page.select_option("#shot", "Steady")
     assert cinema != page.evaluate("canvas.toDataURL()")
     page.select_option("#shot", "Cinema")
+    page.fill("#story", "portrait in a moonlit temple")
+    page.click("#build")
+    assert page.input_value("#shot") == "Portrait"
+    portrait = page.evaluate("canvas.toDataURL()")
+    page.select_option("#skin", "Armored 3D")
+    assert page.evaluate("canvas.toDataURL()") != portrait
+    page.select_option("#skin", "Ronin 3D")
+    page.select_option("#shot", "Bust")
+    assert page.evaluate("canvas.toDataURL()") != portrait
+    page.select_option("#shot", "Cinema")
     initial = page.evaluate("canvas.toDataURL()")
     page.locator("#orbit").press("Home")
     assert page.evaluate("canvas.toDataURL()") != initial

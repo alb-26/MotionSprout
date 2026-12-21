@@ -56,8 +56,8 @@ textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445
 <div id="presets"><button type="button">Temple</button> <button type="button">Snow forest</button> <button type="button">Neon city</button></div>
 <p id="summary" role="status"></p></div>
 <div class="tools"><label for="skin">Character</label>
-<select id="skin"><option>Ronin 3D</option><option>Courier</option><option>Explorer</option></select>
-<label for="shot">Lens</label><select id="shot"><option>Cinema</option><option>Steady</option></select><label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
+<select id="skin"><option>Ronin 3D</option><option>Armored 3D</option><option>Courier</option><option>Explorer</option></select>
+<label for="shot">Lens</label><select id="shot"><option>Cinema</option><option>Steady</option><option>Bust</option><option>Portrait</option></select><label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
 <section><canvas width="800" height="400" aria-label="Animated character preview"></canvas>
 <aside>
 <div class="row"><label for="cmd">Sequence</label><button type="button" id="clear">Clear</button></div>
@@ -241,7 +241,7 @@ function plan(text){
   if(moves.length>8||/\b(never|not|avoid|without|don't)\b/.test(s))throw Error('Use positive descriptions with up to eight moves.')
   const sizes=[count('pagoda|shrine',kind==='Temple'?2:0,6),count('gate|torii',kind==='Temple'?1:0,3),
     count('tree|pine',kind==='Forest'?24:0,32),count('tower|skyscraper|building',kind==='City'?16:0,24),count('lantern',4,12)]
-  if(!moves.length&&!/temple|courtyard|forest|city|neon|night|daylight|sunset|snow|rain|pagoda|gate|tree|pine|lantern|tower|rooftop/.test(s))
+  if(!moves.length&&!/portrait|close[ -]?up|waist[ -]?up|full[ -]?body|bust|temple|courtyard|forest|city|neon|night|daylight|sunset|snow|rain|pagoda|gate|tree|pine|lantern|tower|rooftop/.test(s))
     throw Error('Try a temple, forest or city and a supported move.')
   return {kind,snow,rain,light,sizes,bias,moves,angle:s.includes('side view')?82:s.includes('front view')?0:33}
 }
@@ -357,8 +357,10 @@ function finishShot(t,eye,tip,action,phase){
   const strike=action==='kick'||action==='punch'
   const power=strike?Math.sin(phase*pi)**19:0
   c.save();c.globalCompositeOperation='screen'
+  if(eye){
   const [x,y]=eye
   glow(c,x,y,23,'#ff511195');glow(c,x,y,51,'#ff962089',.053)
+  }
   if(power>.015){
     const [a,b]=tip
     c.globalAlpha=power
@@ -389,13 +391,203 @@ function finishShot(t,eye,tip,action,phase){
     c.drawImage(plate,dx*(1-scale),dy*(1-scale),800*scale,400*scale)
   }
 }
+// Original travelling swordsman's costume. Coordinates are shared with the head rig.
+function humanBody(H,S,arms3,legs3,t,face,tube){
+  const ink=0x161529,navy=0x253453,slate=0x384966,silk=0xffedd4,
+    skin=0xffcca1,red=0xcd263d,gold=0xffb54c,teal=0x1b7179
+  const mix=(a,b,u)=>add(a,mul(diff(b,a),u))
+  const tor=(u,x=0,z=0)=>add(mix(H,S,u),[x,0,z])
+  // Bridge successive elliptical sections with a continuous silhouette.
+  function loft(rows,n=10){
+    let prev
+    for(const [o,w,d,col] of rows){
+      const ring=Array.from({length:n},(_,i)=>{
+        const v=i*2*pi/n
+        return add(o,[w*Math.sin(v),0,d*Math.cos(v)])
+      })
+      if(prev){
+        for(let i=0;i<n;i++){
+          const k=(i+1)%n
+          face([prev[i],prev[k],ring[k],ring[i]],col)
+        }
+      }else face(ring,col)
+      prev=ring
+    }
+    face(prev,rows[rows.length-1][3])
+  }
+  function limb(a,b,sections){
+    for(let i=1;i<sections.length;i++){
+      const [v,r,col]=sections[i], [u,q]=sections[i-1]
+      tube(mix(a,b,u),mix(a,b,v),q,r,col,8)
+    }
+  }
+  loft([[tor(-.16),12,8,ink],[tor(.02),16,10,navy],[tor(.34),12,8,ink],
+    [tor(.71,0,1),17,10,navy],[tor(.93),20,9,navy],[tor(1.05),13,6,ink],
+    [tor(1.09),5,5,ink]],12)
+  tube(S,add(S,[0,15,0]),5.8,5.4,skin,10)
+  for(let j=0;j<2;j++){
+    const side=j?1:-1
+    const [hip,knee,ankle]=legs3[j]
+    limb(hip,knee,[[-.12,7,navy],[.17,9.9,navy],[.62,9.1,navy],[.86,7,slate],[1.06,6.2,navy]])
+    limb(knee,ankle,[[-.1,6,navy],[.18,7.3,navy],[.31,6.9,ink],[.38,7,teal],
+      [.48,6,ink],[.78,4.3,navy],[.9,4.5,red],[1.04,4.6,ink]])
+    const shoe=(y,z)=>add(ankle,[side*z*.12,y,z])
+    loft([[shoe(-5,5),5.3,10,ink],[shoe(-3.6,5),5.4,10.3,0x976448],
+      [shoe(.2,4),5,9.4,ink],[shoe(4,1),4.3,6,navy],[shoe(6,0),4,4.7,ink]],8)
+
+    // Open haori, two overlapping lapels and a split fluttering hem.
+    const panels=[[1.045,6,4,16,-3],[.89,7,10,19,-5],[.67,7,11.7,17,-6],
+      [.38,5,9,13,-6],[.14,7,11,16,-7]]
+    let prev
+    for(const [u,w,z,outer,back] of panels){
+      const row=[tor(u,w*side,z),tor(u,(w+2.4)*side,z-.25),
+        tor(u,outer*side,3),tor(u,outer*side,back),tor(u,0,back-5)]
+      if(prev)for(let i=0;i<4;i++)face([prev[i],row[i],row[i+1],prev[i+1]],[teal,silk,0xe6c6aa,0xf9e3c7][i])
+      prev=row
+    }
+    for(let i=1;i<=6;i++){
+      const q=i/6,f=Math.sin(6*t-q*4+side)*q
+      const hem=(x,y,z)=>add(H,[side*(x+q*10+f*4),7-40*q+y*q+f*3,z-q*q*24+f*7])
+      const row=[hem(9,6,11),hem(11,5,10),hem(17,-1,3),hem(14,3,-8),hem(-5,8,-12)]
+      for(let k=0;k<4;k++)face([prev[k],row[k],row[k+1],prev[k+1]],i===6?red:[teal,silk,0xebc7ae,red][k])
+      prev=row
+    }
+    const [a,b,d]=arms3[j]
+    limb(a,b,[[-.20,2.8,silk],[-.13,6.1,silk],[.03,7.7,silk],[.31,7.4,silk],[.62,8.7,silk],
+      [.71,8.9,teal],[.76,9,gold],[.83,9,teal],[.94,5.7,skin],[1.09,4.6,skin]])
+    limb(b,d,[[-.06,4.8,skin],[.2,5.8,skin],[.3,5.5,ink],[.36,5.4,gold],
+      [.68,4.1,navy],[.78,4.1,red],[.88,3.6,red],[1,3.4,ink]])
+    const axis=unit(diff(d,b)), lateral=unit(cross(axis,Math.abs(axis[0])<.9?[1,0,0]:[0,0,1]))
+    const palm=mul(cross(axis,lateral),side)
+    const hand=(length,width,depth)=>add(d,add(mul(axis,length),add(mul(lateral,width),mul(palm,depth))))
+    tube(d,hand(5,0,0),3.35,4.4,ink,8)
+    for(let k=0;k<4;k++){
+      const w=(k-1.5)*1.8,tip=7.8-Math.abs(k-1)*.55
+      tube(hand(4,w,0),hand(tip,w,-.4),1.15,1.05,skin,5)
+      tube(hand(tip,w,-.4),hand(tip-.5,w,2),1.05,.9,0xe19877,5)
+    }
+    tube(hand(2,-2.7,2),hand(5.7,-1,3.1),1.6,1.25,skin,6)
+  }
+  loft([[tor(.075),17.3,11.7,ink],[tor(.13),17.1,11.5,red],[tor(.21),16.5,11.2,red],
+    [tor(.23),16.5,11.2,gold]],12)
+  const buckle=tor(.15,0,11.6)
+  tube(buckle,add(buckle,[0,0,1.8]),3.5,3,gold,4)
+  tube(add(S,[0,-1,0]),add(S,[0,6.6,0]),10,7.5,red,12)
+  const fold=(x,y,z)=>add(S,[x,y,z])
+  face([fold(-10,4,4),fold(1,1,11),fold(8,4,7),fold(4,-1,10),fold(-8,-2,7)],0xe23944)
+  face([fold(-9,3,5),fold(3,-1,11),fold(-4,-4,9)],0xa4132e)
+  tube(fold(-7,0,7.7),fold(-7,0,8.4),1.5,1.4,gold,6)
+  for(const side of [-1,1]){
+    const ribbon=(i,w)=>add(S,[side*(6+i*1.8)+3*Math.sin(5*t+i*.4),
+      w-i*1.7+i*.85*Math.sin(5*t-i*.45+side),-4-i*(side>0?8:6)])
+    for(let i=0;i<9;i++)face([ribbon(i,0),ribbon(i,6),ribbon(i+1,6),ribbon(i+1,0)],side>0?red:0xff4b47)
+  }
+}
+
+// Original cel-shaded portrait. Coordinates are local to the collar; Y is up.
+function humanHead(S,t,face,tube,yaw){
+  const turn=-.28*yaw+.052*Math.sin(3*t)
+  const co=Math.cos(turn),si=Math.sin(turn),tilt=.035*Math.sin(5*t)
+  const p=([x,y,z])=>[S[0]+x*co+z*si,S[1]+y-z*tilt,S[2]+1+z*co-x*si+(y-19)*tilt]
+  const fill=(color,...v)=>face(v.map(p),color,false)
+  const ink=0x161327,hair=0x20203b,lit=0x353957,skin=0xffcca1,shadow=0xe68b71
+  const swing=Math.sin(t*6.28)
+  // Stacked cross sections narrow into the jaw, leaving the cheeks broad.
+  function shell(rows,colors){
+    let prev
+    for(const [y,w,d,offset] of rows){
+      const ring=Array.from({length:16},(_,i)=>[w*Math.sin(i*Math.PI/8),y,offset+d*Math.cos(i*Math.PI/8)])
+      if(prev)for(let i=0;i<16;i++){
+        const j=(i+1)%16
+        fill(colors(i,y),prev[i],prev[j],ring[j],ring[i])
+      }
+      prev=ring
+    }
+  }
+  shell([[9,.5,.6,7],[11,5,6,4.3],[16,10.7,10,1.7],[21,11.6,11.1,.8],
+    [27,11.6,11,.2],[32,9,9,0],[35,0,0,0]],
+    (i,y)=>y<12||i>2&&i<14?shadow:i===2||y>26?0xf2ac86:skin)
+  shell([[10,5,4,-6],[17,12,9,-5],[26,13,11,-3],[32,12,12,0],[37,7,7,-1],[39,0,0,-1]],
+    (i,y)=>y>32?lit:i<7?ink:hair)
+  // Paired eyes follow the curved face. Blink is driven by clip time.
+  const blink=Math.cos((t-.78)*3.7)>.993
+  for(const side of [-1,1]){
+    const cheek=(x,y)=>[side*x,y,12.7-.052*x*x]
+    const eyelid=(color,...v)=>fill(color,...v.map(([x,y,z=0])=>{
+      const q=cheek(x,y);q[2]+=z;return q
+    }))
+    const ear=(x,y,z)=>[side*x,y,z]
+    fill(shadow,ear(10,16,2),ear(12,16,3),ear(13.8,21,2),ear(12,22,3),ear(10,20,4))
+    fill(0xb65f51,ear(12,18,3.4),ear(13,20,3),ear(11,20,4))
+    if(side===-1){
+      const drop=p(ear(12,11,4+swing))
+      tube(p(ear(12,16,4)),drop,.46,.46,0xffbd56,4)
+      tube(drop,p(ear(12,8.4,4+swing)),1.1,.1,0xff5939,4)
+    }
+    // Tuck the far eye behind the nose as the face turns to profile.
+    if(side*(yaw+turn)>.96)continue
+    eyelid(0xf59978,[4,17.4],[8,16.3],[9.6,17.4])
+    eyelid(ink,[1.7,23],[7,25.6],[9.8,25.3],[7,24.6],[2.7,21.9])
+    if(blink){
+      eyelid(ink,[2.1,19.4],[8.6,20.1],[6.1,19])
+      continue
+    }
+    eyelid(0xfff8eb,[1.9,20.4],[8.9,22],[8,18.5],[4.5,18.2],[2.6,19])
+    eyelid(ink,[3.6,20.7,.36],[7.6,21.8,.36],[7,18.6,.36],[5.5,18,.36],[4,18.8,.36])
+    eyelid(0xf88a24,[4,20,.52],[7,20.6,.52],[6.3,18.6,.52],[4.9,18.6,.52])
+    eyelid(ink,[5,20.9,.65],[6.5,21,.65],[5.9,19.3,.65],[5.1,19.4,.65])
+    eyelid(0xffffff,[4,20.9,.86],[5.3,21,.86],[4.9,20,.86],[4,20,.86])
+    eyelid(ink,[1.6,20.4,1],[7.7,22.8,1],[10.2,22.8,1],[8.1,21,1],[3.5,20.2,1])
+  }
+  fill(0xee9e78,[0,20,12],[1.2,16,11.9],[0,16,14.5])
+  fill(0x9a4a45,[0,16,14.5],[1.2,16,12],[0,15.5,12])
+  fill(0x672d38,[-3.3,13.9,11.4],[0,14,12.1],[3.1,13.9,11.4],[0,13.24,12.1])
+  // Folded locks with a separate light-facing plane and a tapered tip.
+  function lock(a,b,tip,w,shade=lit){
+    const edge=(v,k)=>[v[0]+w*k,v[1],v[2]-.5]
+    const ridge=[b[0],b[1]+.3,b[2]+1.4]
+    for(const sign of [-1,1]){
+      const l=edge(a,.55*sign), r=edge(b,sign)
+      fill(sign<0?shade:hair,a,l,r,ridge)
+      fill(sign<0?hair:ink,ridge,r,tip)
+    }
+  }
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++)
+      lock([s*6,34-i*4,-3],[s*12,30-i*4,-5],[s*(16+i*.7),33-i*6+swing,-11-i],3.5)
+    lock([s*7,36,4],[s*12,27,6],[s*15,16+swing,4],3)
+    lock([s*7,33,7],[s*10,25,9],[s*10.2,15.7,7],2)
+    lock([s*3,36,0],[s*9,36,-2],[s*16,40+s*swing,-5],4)
+  }
+  lock([-5,33,6],[1,38,3],[9,43+.7*swing,-1],5)
+  lock([1,35,5],[-6,35,5],[-13,39,-1],4)
+  lock([-3,35,5],[-7,29,10],[-13,23,7],4)
+  lock([3,35,6],[7,29,11],[12,21,8],4.6)
+  lock([2,35,7],[-3,29,12],[-7,23,11],4.5,0x484d70)
+  lock([3,34,8],[3,28,13],[6.2,23,12],3)
+  lock([-3,35,8],[0,29,13],[-.8,20.1,13],3.4)
+  fill(0x71879b,[-7.6,30,12.4],[-4.5,32,13],[-6.1,29.4,12.8])
+  fill(0x71879b,[-2.8,31.7,13],[-.6,30.6,14],[-2.5,30.1,13.6])
+}
+
+const is3D=()=>$('#skin').value.endsWith('3D')
 function ronin(shoulder,hip,legs,arms,t,captured=false){
 
   const yaw=Number($('#orbit').value)*pi/180, co=Math.cos(yaw),si=Math.sin(yaw)
   const wide=sequence.includes("jump")
   const zoom=captured?.97:wide?1.05:1.48
 
+  const unmasked=$('#skin').value==='Ronin 3D'
+  const lens=$('#shot').value
+  const close=lens==='Portrait'||lens==='Bust'
+  let focus=null
   const project=([x,y,z])=>{
+    if(focus){
+      const dx=x-focus[0],dz=z-focus[2],dy=y-focus[1]
+      const q=520/(520+dx*si-dz*co)
+      const mag=lens==='Portrait'?6.6:3.34
+      return [400+mag*q*(dx*co+dz*si),200-mag*q*dy,q+1]
+    }
     const f=520/(520+x*si-z*co)
     return [400+zoom*f*(x*co+z*si),166+zoom*f*((captured?171:wide?157:114)-y),f]
   }
@@ -530,27 +722,34 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     scenery.set(rgba);distances.set(depth);lastView=key
   }else{rgba.set(scenery);depth.set(distances)}
   const shadow=project([0,-3,0])
-  for(let dy=-15;dy<=15;dy++)for(let dx=-100;dx<=100;dx++){
+  if(!close)for(let dy=-15;dy<=15;dy++)for(let dx=-100;dx<=100;dx++){
     const amount=Math.max(0,1-(dy/15)**2-(dx/100)**2)
     const k=(Math.round(shadow[1])+dy)*800+400+dx
     if(amount>0)for(let j=0;j<3;j++)pixels.data[k*4+j]*=1-.86*amount
   }
 
-  const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],side]:[side,320-p[1],p[0]-hip[0]]
+  const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],side*.18]:[side,320-p[1],p[0]-hip[0]]
   const H=point(hip), S=point(shoulder)
+  const arms3=[],legs3=[]
   const ready=captured?0:1-Math.sin(t*pi)**2
   const breath=ready*(5+1.7*Math.cos(t*pi*3))
   H[1]-=breath;S[1]-=breath;S[2]+=ready*6
+  if(close)focus=add(S,[0,lens==='Portrait'?16:-9,0])
   for(let j=0;j<2;j++){
     const sign=j?1:-1
     const [a,b,d]=legs[j].map((v,k)=>point(v,sign*[9,14,19][k]))
     if(!captured){d[2]+=sign*(9+ready*13);b[2]+=5+10*ready;b[1]-=breath*.5}
+    if(unmasked){
+      if(!captured){a[0]=sign*8;a[1]=H[1]}else a.splice(0,3,...add(H,[sign*8,0,0]))
+      legs3.push([a,b,d]);continue
+    }
     tube(a,b,13,9,navy);tube(b,d,9,6,black)
     tube(b,add(mul(b,.35),mul(d,.65)),10,7,iron)
     tube(b,add(b,[0,3,0]),10,10,gold)
     tube(add(d,[0,1,-4]),add(d,[0,1,13]),7,5,black)
     tube(add(d,[0,7,0]),add(d,[0,10,0]),7,7,red)
   }
+  if(!unmasked){
   tube(H,S,15,21,black)
   const torso=k=>add(H,mul(diff(S,H),k))
   for(let j=0;j<5;j++){
@@ -565,6 +764,7 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     const tail=(i,w)=>add(S,[side*(7+2*i)+6*Math.sin(t*5+i*.3),6+w-1.1*i+9*Math.sin(7*t-i*.5),-i*13])
     for(let i=0;i<10;i++)face([tail(i,0),tail(i,13),tail(i+1,13),tail(i+1,0)],side===1?red:0xff4832)
   }
+  }
   for(let j=0;j<2;j++){
     const sign=j?1:-1
     const [a,b,d]=arms[j].map((v,k)=>point(v,sign*[19,27,26][k]))
@@ -577,6 +777,11 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
         d[k]+=ready*([sign*17,S[1]-8+sign*6,S[2]+23+sign*9][k]-d[k])
       }
     }
+    if(unmasked){
+      if(!captured)a[0]=sign*17
+      else a.splice(0,3,...add(S,[sign*17,0,0]))
+      arms3.push([a,b,d]);continue
+    }
     tube(a,b,10,7,black);tube(b,d,8,6,iron)
     const near=k=>add(a,mul(diff(b,a),k))
     tube(near(-.1),near(.36),10,14,navy)
@@ -584,6 +789,10 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     tube(d,add(d,[0,5,0]),7,8,red)
     tube(add(d,[0,-6,0]),d,6,8,black)
   }
+  if(unmasked){
+    humanBody(H,S,arms3,legs3,t,face,tube)
+    humanHead(S,t,face,tube,yaw)
+  }else{
   // Segmented thigh guards and gold-edged shoulder plates.
   for(const side of [-1,1]){
     for(let i=0;i<3;i++){
@@ -619,6 +828,7 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     tube(p(1,13,17),p(7,15,15),1,1,gold,4)
   }
   tube(head(0,28,19),head(0,39,15),4,.1,red,5)
+  }
   edges()
   c.putImageData(pixels,0,0)
   if(world.snow||world.rain)for(let j=0;j<130;j++){
@@ -631,14 +841,15 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     if(!world.snow&&!world.rain&&world.light==='Sunset')line([[x,y],[x+3,y-2]],'#ffb063b0',1.6)
   }
   const action=captured?'':sequence[Math.floor(t)]
-  finishShot(t,project(head(0,21,16)),project(point((action==='kick'?legs:arms)[1][2],23)),action,t%1)
+  const tip=unmasked?(action==='kick'?legs3:arms3)[1][2]:point((action==='kick'?legs:arms)[1][2],23)
+  finishShot(t,unmasked?null:project(add(S,[0,21,16])),project(tip),close?'':action,t%1)
 }
 function draw(moves,t){
   const i=Math.min(Math.floor(t),moves.length-1), m=moves[i], u=t-i
   const stride=a=>a==='walk'?64:a==='run'?100:0
   const scale=Math.min(1,580/Math.max(1,moves.reduce((n,a)=>n+stride(a),0)))
   const x=400+scale*moves.reduce((n,a,j)=>n+stride(a)*(Math.min(1,Math.max(0,t-j))-.5),0)
-  if($('#skin').value!=='Ronin 3D')c.drawImage(backdrop,0,0)
+  if(!is3D())c.drawImage(backdrop,0,0)
   const a=Math.sin(pi*u)**2, jump=m==='jump'?a:0, bend=m==='duck'?a:0
   const swing=Math.sin((m==='run'?6:4)*pi*u)*stride(m)/135
   const kick=m==='kick'?a:0, punch=m==='punch'?a*a:0
@@ -674,7 +885,7 @@ function draw(moves,t){
     line([shoulder,elbow,hand],color,11);oval(...hand,8,8,'#fff4de')
     if(side===-1)line([hip,shoulder],'#f6ebd6',35)
   }
-  if($("#skin").value==="Ronin 3D")return ronin(shoulder,hip,legs,arms,t)
+  if(is3D())return ronin(shoulder,hip,legs,arms,t)
   if(anime)return courier(shoulder,hip,legs,arms,t)
   const [sx,sy]=shoulder
   oval(sx,sy-30,24,23,'#fff4de');oval(sx+8,sy-30,18,12,'#152530')
@@ -696,11 +907,12 @@ function drawCapture(t){
   const pts=poses[n].map((p,j)=>p.map((v,k)=>v+(poses[Math.min(n+1,poses.length-1)][j][k]-v)*f))
   const mid=(a,b)=>pts[a].map((v,k)=>(v+pts[b][k])/2)
   const [x,y]=mid(0,1), hip=mid(6,7)
-  if($('#skin').value!=='Ronin 3D')c.drawImage(backdrop,0,0)
+  if(!is3D())c.drawImage(backdrop,0,0)
   oval(hip[0],325,49,6,'#0c1924')
   if($('#skin').value!=='Explorer'){
-    const limbs=start=>[0,1].map(j=>[pts[start+j],pts[start+j+2],pts[start+j+4]])
-    if($('#skin').value==='Ronin 3D')return ronin([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps,true)
+    const order=is3D()&&poses[0][0][0]>poses[0][1][0]?[1,0]:[0,1]
+    const limbs=start=>order.map(j=>[pts[start+j],pts[start+j+2],pts[start+j+4]])
+    if(is3D())return ronin([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps,true)
     return courier([x,y],hip,limbs(6),limbs(0),t*poses.length/modelData.fps)
   }
   for(const j of [0,1]){
@@ -754,7 +966,7 @@ function start(record){
     if(t<moves.length){frame=requestAnimationFrame(tick);return}
     rec?.stop();busy=false;stop()
     for(const el of $('form').elements)el.disabled=false
-    $('#orbit').disabled=$('#skin').value!=='Ronin 3D'
+    $('#shot').disabled=$('#orbit').disabled=!is3D()
     statusLine.value='Complete · '+(moves.length*moveMs()/1000).toFixed(2)+' s'
   }
   tick()
@@ -829,7 +1041,7 @@ for(const move of ['Walk','Run','Jump','Duck','Wave','Idle','Kick','Punch']){
 $('#orbit').oninput=()=>{if(sequence.length)show(+seek.value)}
 $('#shot').onchange=$('#speed').onchange=$('#skin').onchange=()=>{
   stop()
-  $('#orbit').disabled=$('#skin').value!=='Ronin 3D'
+  $('#shot').disabled=$('#orbit').disabled=!is3D()
   if(sequence.length){show(+seek.value);statusLine.value='Ready'}
   else draw(['idle'],0)
 }
@@ -842,7 +1054,12 @@ function buildScene(){
     const next=plan($('#story').value)
     world=next
     $('#orbit').value=world.angle;$('#orbit').disabled=false
-    $('#skin').value='Ronin 3D'
+    if(!is3D())$('#skin').value='Ronin 3D'
+    $('#shot').disabled=false
+    const text=$('#story').value.toLowerCase()
+    if(/portrait|close[ -]?up/.test(text))$('#shot').value='Portrait'
+    else if(/waist[ -]?up|bust/.test(text))$('#shot').value='Bust'
+    else if(/full[ -]?body/.test(text))$('#shot').value='Cinema'
     if(!captureMode&&world.moves.length)cmd.value=world.moves.join(', ')
     if(!captureMode&&!world.moves.length){
       try{parse(cmd.value)}catch{cmd.value='idle'}
