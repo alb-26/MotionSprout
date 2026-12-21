@@ -42,10 +42,19 @@ select{background:#252d31;color:#eef5f0;padding:9px;border:1px solid #47535a;bor
 #choices button{padding:9px}
 section{align-items:center}
 @media(max-width:500px){.tools{gap:6px}.tools label{font-size:10px}select{padding:7px}}
+#builder{margin-bottom:18px}#builder .row{margin:7px 0}
+textarea{flex:1;min-width:0;background:#1b2326;color:white;border:1px solid #445053;border-radius:9px;padding:10px;font:15px/1.4 Arial}
+#build{background:#b4ed96;color:#142018}#presets button{font-size:12px;padding:6px 10px}
+#summary{margin-top:7px} @media(max-width:520px){#builder .row{align-items:stretch;flex-direction:column}textarea{min-height:95px}}
 </style>
 <header><strong><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#b4ed96"/><path d="M16 26V16Q5 16 5 7Q16 7 16 16Q16 5 27 5Q27 16 16 16" stroke="#152024" fill="#152024" stroke-width="2"/></svg>MotionSprout</strong><small>Offline studio</small></header>
 <main><form>
 <div class="row title"><h1>Motion studio</h1><button id="save" type="button">↓ &nbsp; Save WebM</button></div>
+<div id="builder">
+<label for="story">Scene prompt</label>
+<div class="row"><textarea id="story" rows="2" maxlength="450"></textarea><button id="build" type="button">Build scene</button></div>
+<div id="presets"><button type="button">Temple</button> <button type="button">Snow forest</button> <button type="button">Neon city</button></div>
+<p id="summary" role="status"></p></div>
 <div class="tools"><label for="skin">Character</label>
 <select id="skin"><option>Ronin 3D</option><option>Courier</option><option>Explorer</option></select>
 <label for="speed">Speed</label><select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><label for="orbit">Camera</label><input type="range" id="orbit" min="-90" max="90" value="33" style="width:110px;padding:0;accent-color:#ff985f"></div>
@@ -204,56 +213,70 @@ function triangle(a,b,d,color){
     }
   }
 }
+const examples=[
+  'A ronin runs, kicks, punches and waves in a temple courtyard at sunset with 2 pagodas, a gate and 4 lanterns.',
+  'In a snowy forest at night with 18 pines and 6 lanterns, a warrior walks then jumps. Side view.',
+  'A fighter ducks then punches on a rainy neon rooftop with 14 towers at night. Front view.'
+]
+const words={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,no:0}
+function plan(text){
+  const s=text.toLowerCase()
+  const left=/on the left|to the left/.test(s),right=/on the right|to the right/.test(s)
+  const bias=left?-.38:right?.38:0
+  const kind=/city|neon|rooftop|skyscraper|tower/.test(s)?'City':/forest|woods|grove/.test(s)?'Forest':'Temple'
+  const snow=/snow|winter|frozen/.test(s), rain=/rain|storm/.test(s)
+  const light=/night|moon|midnight/.test(s)?'Night':/daylight|noon|morning|sunny/.test(s)?'Day':'Sunset'
+  function count(name,fallback,max){
+    const match=s.match(new RegExp('(?:^|\\b)(?:(\\d+|'+Object.keys(words).join('|')+') )?(?:'+name+')s?\\b'))
+    if(!match)return fallback
+    return Math.min(max,words[match[1]]??Number(match[1]||fallback||1))
+  }
+  const moves=[]
+  const patterns={walk:'walk|stroll',run:'run|sprint|dash',jump:'jump|leap|hop',duck:'duck|crouch|dodge',punch:'punch|jab',kick:'kick',wave:'wave|waving',idle:'idle|wait|stand|pose'}
+  for(const w of s.match(/[a-z]+/g)||[]){
+    for(const [name,pattern] of Object.entries(patterns)){
+      if(new RegExp('^(?:'+pattern+')(?:s|es|ing|ning|ed)?$').test(w))moves.push(name)
+    }
+  }
+  if(moves.length>8||/\b(never|not|avoid|without|don't)\b/.test(s))throw Error('Use positive descriptions with up to eight moves.')
+  const sizes=[count('pagoda|shrine',kind==='Temple'?2:0,6),count('gate|torii',kind==='Temple'?1:0,3),
+    count('tree|pine',kind==='Forest'?24:0,32),count('tower|skyscraper|building',kind==='City'?16:0,24),count('lantern',4,12)]
+  if(!moves.length&&!/temple|courtyard|forest|city|neon|night|daylight|sunset|snow|rain|pagoda|gate|tree|pine|lantern|tower|rooftop/.test(s))
+    throw Error('Try a temple, forest or city and a supported move.')
+  return {kind,snow,rain,light,sizes,bias,moves,angle:s.includes('side view')?82:s.includes('front view')?0:33}
+}
+let world=plan(examples[0])
+const scenery=new Uint32Array(rgba.length), distances=new Float32Array(depth.length)
+let lastView=''
 const dusk=document.createElement('canvas')
 dusk.width=800;dusk.height=400
-function paintSky(g){
-  const wash=g.createLinearGradient(0,0,0,300)
-  ;['#100f2e','#532855','#c84250','#ff9059'].forEach((v,i)=>wash.addColorStop(i/3,v))
+function sky(yaw){
+  const g=dusk.getContext('2d')
+  const colors={Night:['#080d24','#28336c','#936ca8'],Day:['#458aca','#a2dbee','#ffeac8'],Sunset:['#201538','#c3455f','#ffac66']}[world.light]
+  const wash=g.createLinearGradient(0,0,0,210)
+  colors.forEach((v,i)=>wash.addColorStop(i/2,v))
   g.fillStyle=wash;g.fillRect(0,0,800,400)
-  g.shadowBlur=45;g.shadowColor='#ff6436';g.fillStyle='#ffdc96'
-  g.beginPath();g.arc(554,137,104,0,2*pi);g.fill();g.shadowBlur=0
-  for(let j=0;j<37;j++){
-    g.fillStyle='#ffb38c32';g.fillRect((j*239)%830-90,30+(j*73)%176,40+j*4,1+j%3)
+  if(world.light==='Night'){
+    g.fillStyle='#d0e8ff'
+    for(let i=0;i<120;i++)g.fillRect((i*237+1200+yaw*230)%800,i*71%172,1.4,1.4)
   }
-  for(let n=0;n<3;n++){
-    g.fillStyle=['#81314e','#4b2341','#271932'][n]
-    g.beginPath();g.moveTo(0,320)
-    for(let j=0;j<=40;j++)g.lineTo(j*20,176+n*44+Math.sin(j*.52+n)*28+Math.cos(j*2)*9)
-    g.lineTo(800,320);g.fill()
+  g.shadowBlur=38;g.shadowColor=world.light==='Night'?'#85eaff':'#ff9363'
+  g.fillStyle=world.light==='Night'?'#ccf9ff':'#ffe0a2'
+  g.beginPath();g.arc(274+470*yaw,103,world.light==='Night'?52:75,0,2*pi);g.fill();g.shadowBlur=0
+  for(let j=0;j<27;j++){
+    g.fillStyle='#ffdcc32a';g.fillRect((j*239+1100+yaw*250)%1000-160,25+(j*73)%160,50+j*5,2)
   }
-  for(const [x,y,s] of [[126,64,1],[718,141,.62]]){
-    g.save();g.translate(x,y);g.scale(s,s)
-    for(let j=0;j<5;j++){
-      const w=33+12*j
-      g.fillStyle='#19142b';g.fillRect(-w*.57,0,w*1.14,83)
-      g.beginPath();g.moveTo(-w,-8);g.quadraticCurveTo(-w*.45,2,0,-29)
-      g.quadraticCurveTo(w*.45,2,w,-8);g.lineTo(w-14,5);g.lineTo(14-w,5);g.fill()
-      g.fillStyle='#fa7546'
-      for(let k=-1;k<=1;k++)g.fillRect(k*11-2,9,4,8)
-      g.translate(0,35)
-    }
-    g.restore()
-  }
+  rgba.set(new Uint32Array(g.getImageData(0,0,800,400).data.buffer))
 }
-paintSky(dusk.getContext('2d'))
-const terrain=dusk.getContext('2d')
-terrain.fillStyle='#1a1529';terrain.fillRect(0,274,800,126)
-terrain.strokeStyle='#572944'
-for(let i=-11;i<12;i++){
-  terrain.beginPath();terrain.moveTo(400+22*i,274);terrain.lineTo(400+48*i,400);terrain.stroke()
-}
-for(const y of [280,292,311,342,387]){
-  terrain.beginPath();terrain.moveTo(0,y);terrain.lineTo(800,y);terrain.stroke()
-}
-const skyPixels=new Uint32Array(terrain.getImageData(0,0,800,400).data.buffer)
 function ronin(shoulder,hip,legs,arms,t,captured=false){
-  depth.fill(0);rgba.set(skyPixels)
+
   const yaw=Number($('#orbit').value)*pi/180, co=Math.cos(yaw),si=Math.sin(yaw)
-  const lift=captured?0:320-Math.max(...legs.map(l=>l[2][1]))
-  const zoom=captured?1.06:1.64-.0033*Math.max(0,lift)
+  const wide=sequence.includes("jump")
+  const zoom=captured?1.06:wide?1.15:1.54
+
   const project=([x,y,z])=>{
     const f=520/(520+x*si-z*co)
-    return [400+zoom*f*(x*co+z*si),202+zoom*f*((captured?143:92)+lift*.91-y),f]
+    return [400+zoom*f*(x*co+z*si),166+zoom*f*((captured?171:wide?157:114)-y),f]
   }
   const navy=0x262644, iron=0x50547b, black=0x161528, gold=0xf3ac47, red=0xd52236
   function face(points,color,lit=true){
@@ -279,12 +302,99 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
     }
     face(lo,color);face(hi,color)
   }
-  const floor=Math.round(Math.max(280,Math.min(355,project([0,0,0])[1])))
-  for(let j=-9;j<=9;j++){
-    const w=Math.round((93-Math.max(0,lift)*.39)*Math.sqrt(1-j*j/81))
-    const center=(floor+j)*800+400
-    rgba.fill(0xff1e0e10,center-w,center+w)
-  }
+  // Build static meshes only when the prompt or camera changes.
+  const key=[yaw,zoom,world.light,world.kind,world.snow,world.bias,...world.sizes].join('/')
+  if(key!==lastView){
+    depth.fill(0);sky(yaw)
+    const [temples,gates,trees,towers,lamps]=world.sizes
+    const night=world.light==='Night', snow=world.snow
+    const trim=night?0x465485:0x782d37, roof=snow?0xb5d4ec:0x29203e
+    const stone=snow?0x9bb4d3:night?0x303456:0x543346
+    // Place each structure in world space around the stage.
+    function site(angle,radius,build){
+      if(Math.cos(angle-yaw)<.42)return
+      const u=Math.cos(angle),v=Math.sin(angle)
+      const at=(x,y,z)=>[v*(radius-z)+u*x,y,-u*(radius-z)+v*x]
+      function box(x,y,z,w,h,d,color){
+        const layer=k=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>at(x+i*w/2,k,z+j*d/2))
+        const a=layer(y),b=layer(y+h)
+        face(b,color)
+        for(let i=0;i<4;i++){const j=(i+1)%4;face([a[i],a[j],b[j],b[i]],color)}
+      }
+      build(at,box)
+    }
+    // Distant ridges and a tiled stone platform.
+    for(let j=-18;j<=18;j++)site(j*.16,1450,(at)=>{
+      const h=180+125*Math.sin(j*7.1)+65*Math.cos(j*3)
+      const peak=at(0,h,0),base=at(40,-120,160)
+      face([at(-400,-120,0),peak,base],night?0x32335c:0x93435e,false)
+      face([base,peak,at(400,-120,0)],night?0x202348:0x653253,false)
+      if(snow)face([at(-58,h-(h+120)*.14,1),peak,at(58,h-(h+120)*.14,1),at(6,h-(h+120)*.14,23)],0xb3c5e1,false)
+    })
+    for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
+      const x=i*50,z=j*50
+      if(Math.hypot(x+25,z+25)>399)continue
+      face([[x,-7,z],[x+50,-7,z],[x+50,-7,z+50],[x,-7,z+50]],0x20192e,false)
+      face([[x,-6,z],[x+49,-6,z],[x+49,-6,z+49],[x,-6,z+49]],stone+((i*7+j*17+240)%5)*0x030304,false)
+    }
+    for(const r of [115,119,220])for(let j=0;j<64;j++){
+      const p=(i,d)=>[d*Math.sin(i*pi/32),-5,d*Math.cos(i*pi/32)]
+      face([p(j,r),p(j+1,r),p(j+1,r+1),p(j,r+1)],0xd79c68,false)
+    }
+    for(let i=-13;i<=13;i++)site(i*.21,358,(at,box)=>{
+      box(0,-8,0,9,53,9,trim);box(0,45,0,13,4,13,gold)
+      for(const h of [10,34])box(0,h,0,78,5,5,trim)
+    })
+    const spread=(i,n,w)=>n===1?0:(i/(n-1)-.5)*w
+    for(let i=0;i<temples;i++)site(.48+world.bias+spread(i,temples,Math.max(.94,temples*.45)),750,(at,box)=>{
+      for(let j=0;j<5;j++){
+        const y=66*j,w=128-j*13
+        box(0,y,0,w,66,w,trim)
+        for(let k=-2;k<=2;k++)box(k*w/6,y+22,w/2+1,w/12,24,3,0xff994b)
+        for(let side=0;side<4;side++){
+          const p=(x,z,h)=>at(x*Math.cos(side*pi/2)-z*Math.sin(side*pi/2),y+h,x*Math.sin(side*pi/2)+z*Math.cos(side*pi/2))
+          for(let k=-2;k<2;k++){
+            const edge=l=>p(l*w*.49,w*.98,50+4*l*l)
+            face([edge(k),edge(k+1),p(0,0,98)],roof)
+            face([edge(k),edge(k+1),p((k+1)*w*.49,w*.98,46+4*(k+1)**2),p(k*w*.49,w*.98,46+4*k*k)],gold)
+          }
+        }
+      }
+      box(0,350,0,5,45,5,gold)
+    })
+    for(let i=0;i<gates;i++)site(.63+world.bias+spread(i,gates,1.65),442,(at,box)=>{
+      for(const x of [-130,130]){
+        box(x,0,0,21,237,21,red);box(x,0,0,30,56,30,black)
+        box(x,186,0,29,7,29,gold)
+      }
+      box(0,174,0,330,13,14,red);box(0,223,0,396,24,28,red)
+      box(0,246,0,428,11,35,black);box(0,184,0,29,44,15,gold)
+    })
+    for(let i=0;i<trees;i++)site(.4+world.bias+spread(i,trees,Math.min(4.8,trees*.19)),415+(i%4)*96,(at,box)=>{
+      const h=135+(i*73)%190
+      box(0,0,0,14,h,14,0x352938)
+      for(let j=0;j<4;j++){
+        const y=h*(.13+j*.22),r=h*(.29-.045*j)
+        tube(at(0,y,0),at(0,y+h*.48,0),r,0,0x174451,7)
+        if(snow)tube(at(0,y+h*.08,0),at(0,y+h*.5,0),r*.88,0,0xe0f2ff,7)
+      }
+    })
+    for(let i=0;i<towers;i++)site(.4+world.bias+spread(i,towers,Math.min(4.6,towers*.17)),550+i%3*145,(at,box)=>{
+      const h=125+(i*137)%305
+      box(0,0,0,124,h,120,0x25254c)
+      box(50,0,62,6,h,5,i%2?0xff3571:0x25eefa)
+      for(let j=0;j<h-16;j+=22)box(-12,j,62,78,6,4,j%3?0x6562b9:0xff699f)
+    })
+    for(let i=0;i<lamps;i++)site(.55+world.bias+spread(i,lamps,Math.max(1.45,lamps*.52)),280,(at,box)=>{
+      box(0,0,0,27,14,27,iron);box(0,14,0,9,54,9,black)
+      box(0,65,0,33,6,33,black);box(0,71,0,24,31,24,0xffb646)
+      for(const k of [-1,1])box(11*k,71,12,3,31,3,0x61213a)
+      tube(at(0,102,0),at(0,121,0),31,3,roof,4)
+    })
+    scenery.set(rgba);distances.set(depth);lastView=key
+  }else{rgba.set(scenery);depth.set(distances)}
+  tube([0,-4,0],[0,-3,0],40,40,0x23192e,18)
+
   const point=(p,side=0)=>captured?[p[0]-hip[0],320-p[1],side]:[side,320-p[1],p[0]-hip[0]]
   const H=point(hip), S=point(shoulder)
   for(let j=0;j<2;j++){
@@ -339,9 +449,14 @@ function ronin(shoulder,hip,legs,arms,t,captured=false){
   }
   tube(head(0,28,19),head(0,39,15),4,.1,red,5)
   c.putImageData(pixels,0,0)
+  if(world.snow||world.rain)for(let j=0;j<130;j++){
+    const x=(j*139+t*64)%800,y=(j*113+t*(world.rain?650:83))%400
+    if(world.snow)oval(x,y,1+j%2,1+j%2,'#ffffffbc')
+    else line([[x,y],[x+2,y+19]],'#b0e1ff80',1)
+  }
   for(let j=0;j<36;j++){
     const x=(j*257+60*t)%800,y=370-((j*67+33*t)%340)
-    line([[x,y],[x+3,y-2]],'#ffb063b0',1.6)
+    if(!world.snow&&!world.rain&&world.light==='Sunset')line([[x,y],[x+3,y-2]],'#ffb063b0',1.6)
   }
 }
 function draw(moves,t){
@@ -544,6 +659,31 @@ $('#speed').onchange=$('#skin').onchange=()=>{
   if(sequence.length){show(+seek.value);statusLine.value='Ready'}
   else draw(['idle'],0)
 }
+function describe(){
+  const objects=world.sizes.map((n,i)=>n?n+' '+['pagoda','gate','pine','tower','lantern'][i]+(n>1?'s':''):'').filter(Boolean)
+  $('#summary').textContent=[world.kind,world.light,...objects,world.snow?'Snow':world.rain?'Rain':'Clear'].join(' · ')
+}
+function buildScene(){
+  try{
+    const next=plan($('#story').value)
+    world=next
+    $('#orbit').value=world.angle;$('#orbit').disabled=false
+    $('#skin').value='Ronin 3D'
+    if(!captureMode&&world.moves.length)cmd.value=world.moves.join(', ')
+    if(!captureMode&&!world.moves.length){
+      try{parse(cmd.value)}catch{cmd.value='idle'}
+    }
+    describe();update()
+    if(!captureMode&&!world.moves.length)statusLine.value='Scenery updated · existing moves kept'
+  }catch(error){$('#summary').textContent=error.message}
+}
+$('#story').value=modelData?.story||examples[0]
+if(modelData?.story)buildScene()
+$('#build').onclick=buildScene
+Array.from($('#presets').children).forEach((el,i)=>el.onclick=()=>{
+  $('#story').value=examples[i];buildScene()
+})
+describe()
 seek.oninput=()=>{stop();show(+seek.value);statusLine.value='Paused'}
 update()
 

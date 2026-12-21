@@ -145,7 +145,7 @@ def capture(filename):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["setup", "text", "video"])
+    parser.add_argument("mode", choices=["setup", "text", "scene", "video"])
     parser.add_argument("source", nargs="?")
     parser.add_argument("--no-open", action="store_true")
     args = parser.parse_args()
@@ -153,13 +153,16 @@ def main():
         for name in FILES:
             print("Verified", asset(name, True))
         return
-    if args.mode == "text" and args.source is None:
-        args.source = input("Describe up to eight actions separated by then: ")
+    if args.mode in ("text", "scene") and args.source is None:
+        args.source = input("Enter your scene or actions: ")
     if not args.source:
         parser.error("Provide a quoted prompt or a local video path.")
-    clip = match(args.source) if args.mode == "text" else capture(args.source)
+    if args.mode == "scene":
+        clip = {"story": args.source, "moves": ["idle"]}
+    else:
+        clip = match(args.source) if args.mode == "text" else capture(args.source)
     template = (ROOT / "index.html").read_text(encoding="utf8")
-    page = template.replace("/*MODEL_DATA*/null", json.dumps(clip, allow_nan=False))
+    page = template.replace("/*MODEL_DATA*/null", json.dumps(clip, allow_nan=False).replace("<", "\\u003c"))
     dest = ROOT / "studio-local.html"
     dest.write_text(page, encoding="utf8")
     print(dest)

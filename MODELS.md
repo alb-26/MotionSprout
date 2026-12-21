@@ -34,3 +34,7 @@ Neither path synthesizes arbitrary new motion from prose. The model files come f
 On Linux x86-64 with Python 3.12, the example mapped to run, jump and wave. A controlled two-second camera pan across a [MediaPipe sample](https://storage.googleapis.com/mediapipe-assets/pose.jpg) yielded 24 detections in 24 samples. This checks the pipeline only. Real action accuracy and performance on older Windows hardware remain unmeasured.
 
 With the browser test dependencies from the README, run `python test_models.py "my-clip.mp4"` after setup. It overwrites studio-local.html, checks both pages offline and validates WebM headers. Run `python test.py` for the manual editor.
+
+## Scene prompts
+
+Open index.html directly or run `python motion.py scene "A warrior jumps in a forest with 12 pines at night"`. This path uses the same offline scene grammar in both cases. It bypasses MiniLM. To combine scene edits with a model result, use the scene box on the generated page. Omit actions to keep the existing sequence. The browser uses procedural geometry and does not train or download a 3D model.

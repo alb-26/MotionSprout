@@ -43,6 +43,6 @@ Run inference in a separate local process and import a pose file after it exits.
 
 ## Ronin 3D
 
-The renderer builds tapered polygon meshes between joint positions, projects each vertex through a perspective camera and checks per-pixel depth in a CPU buffer. The camera slider spans 180 degrees. Armor, horns and two trailing scarf strips share the same projection. The sky and courtyard are cached artwork.
+The renderer builds tapered polygon meshes between joint positions, projects each vertex through a perspective camera and checks per-pixel depth in a CPU buffer. The camera slider spans 180 degrees. Armor, horns and two trailing scarf strips share the same projection. The scene planner turns keywords and counts into a layout. The renderer caches static mesh color and depth buffers until the camera, framing or layout changes. The sky is a painted layer and weather is drawn over the scene.
 
 Manual poses use the original side-view joint angles with lateral offsets. Imported poses use measured screen coordinates and estimated depth offsets. This approach keeps the performer centered and cannot recover true depth, hidden joints or full-body rotations from video. Both 2D characters remain available on slower devices.

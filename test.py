@@ -22,6 +22,21 @@ with sync_playwright() as p, TemporaryDirectory() as tmp:
     page.locator("#orbit").press("Home")
     assert page.evaluate("canvas.toDataURL()") != initial
     page.locator("#orbit").press("End")
+    shots = set()
+    for index, expected in enumerate(("Temple", "Forest", "City")):
+        page.locator("#presets button").nth(index).click()
+        assert expected in page.inner_text("#summary")
+        shots.add(page.evaluate("canvas.toDataURL()"))
+    assert len(shots) == 3
+    page.fill("#story", "At night in a forest with seven trees and two lanterns, run then kick")
+    page.click("#build")
+    assert "7 pines" in page.inner_text("#summary")
+    assert "2 lanterns" in page.inner_text("#summary")
+    assert page.input_value("#cmd") == "run, kick"
+    page.evaluate("show(0)")
+    terrain = page.evaluate("scenery.slice().join()")
+    page.locator("#orbit").press("Home")
+    assert page.evaluate("scenery.slice().join()") != terrain
     for invalid in ("", "fly", "run," * 8 + "run"):
         page.fill("#cmd", invalid)
         page.click("#play")

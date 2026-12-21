@@ -4,9 +4,9 @@
 
 ![MotionSprout studio with move buttons and a scrub timeline](studio.png)
 
-### Example export
+### Scene sampler · three prompts and camera angles
 
-![A 3D ronin runs, kicks, punches and waves](preview.gif)
+![Temple, snowy forest and rainy city](preview.gif)
 
 [Download the project](https://github.com/alb-26/MotionSprout/archive/refs/heads/main.zip) · [Research proposal](RESEARCH.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 
@@ -16,7 +16,11 @@
 
 ## Make a six-second clip
 
-Ronin 3D opens by default. Drag **Camera** to rotate the view from either side through the front. The fighter uses shaded 3D geometry against a static illustrated skyline. The camera tracks the character in place. Use Courier or Explorer for lighter 2D playback.
+Open **index.html**, write an English scene prompt and click **Build scene**. Try “In a snowy forest at night with 18 pines and 6 lanterns, a warrior walks then jumps. Side view.” The three preset buttons provide editable examples. Read the scene summary and action timeline to see what was recognized.
+
+The offline parser assembles meshes from a fixed vocabulary. Choose temple, forest or city. Specify counts up to 6 pagodas, 3 gates, 32 pines, 24 towers and 12 lanterns. Use “no lanterns” to omit them. “On the left” or “on the right” shifts the group. Daylight, sunset, night, rain, snow, side view and front view are supported. Unsupported details may be ignored. Scenery-only edits keep current moves. Captured motion stays intact.
+
+The Ronin, tiled platform, railings, mountains, pagodas, gates, lamps, towers and trees have depth. Drag Camera to change the perspective. The sky and precipitation are drawn as layers. The camera tracks the character in place. Courier and Explorer use a separate 2D landscape.
 
 1. Extract the ZIP and open **index.html** in a recent desktop Chrome or Edge browser. You can disconnect from the internet.
 2. Enter `run, kick, punch, wave` and press **Play sequence**.
@@ -37,7 +41,7 @@ Choose one to eight actions separated by commas or **then**. At 1× each lasts 1
 
 The standalone HTML editor uses a fixed vocabulary, joint geometry and Canvas 2D. It has no neural weights, telemetry, build step or external dependencies. It cannot understand arbitrary prose or generate photorealistic footage. See the model guide for the optional Python tools.
 
-**Verification.** In offline headless Chromium on Linux, the four-action example produced 143 decodable frames at 800 × 400 in one run. The GIF above is a reduced preview. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
+**Verification.** In offline headless Chromium on Linux, the four-action example produced 120 decodable frames during concurrent tests at 800 × 400 in one run. The GIF above samples three scenes separately. The recorder requests 24 fps, and actual frame delivery depends on the device. The target Windows laptop remains untested.
 
 ## Reproduce the smoke test
 
