@@ -13,3 +13,7 @@
 | 6 · Release | Package a free offline build | Verify a clean offline launch, export and fallback with model files absent |
 
 Stage 3 may rule out a candidate. Keep stages 4 and 5 available to users of the procedural renderer. Higher resolution can sharpen edges, while motion errors need separate fixes.
+
+## Longer-term goal · Original anime shorts
+
+Build an offline editor for creators working with their own characters. First separate character artwork from the motion rig. Then add held poses, mouth shapes, camera tracks and shot ordering. Test the workflow by exporting a three-shot scene with a consistent character, adjustable timing and no network access. Full episode production remains an open research goal.
