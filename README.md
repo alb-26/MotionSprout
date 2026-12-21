@@ -49,3 +49,7 @@ The test opens the local page with browser networking disabled, checks input han
 Open an issue with your CPU, RAM, OS, browser version, command sequence and observed result. Remove personal paths and private footage. Improvements to foot placement, accessibility and reproducible measurements are welcome.
 
 [MIT license](LICENSE) · No third-party models or datasets are bundled.
+
+## Where this is going
+
+MotionSprout aims to become a free, offline anime studio for artists using original characters. The first production goal is a three-shot scene where the artist can change timing, poses and camera framing without losing character consistency. The current demo covers one procedural character. The [anime production study](RESEARCH.md#anime-production-study) describes how we plan to test the next steps.
